@@ -1,5 +1,5 @@
 import Box from '@mui/material/Box';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import AppState from 'App/State/AppState';
 import Label from 'Components/Label';
@@ -53,6 +53,7 @@ interface EpisodeSceneDetailsProps {
   fillHeight?: boolean;
   className?: string;
   scrollerClassName?: string;
+  leadingContent?: ReactNode;
   onMetadataMountChange?: (mounted: boolean) => void;
 }
 
@@ -74,6 +75,7 @@ function EpisodeSceneDetails(props: EpisodeSceneDetailsProps) {
     fillHeight = false,
     className,
     scrollerClassName,
+    leadingContent,
     onMetadataMountChange,
   } = props;
 
@@ -154,7 +156,9 @@ function EpisodeSceneDetails(props: EpisodeSceneDetailsProps) {
               }
         }
       >
-        <Box sx={{ color: 'var(--helpTextColor)', py: '8px' }}>{placeholder}</Box>
+        <Box sx={{ color: 'var(--helpTextColor)', py: '8px' }}>
+          {placeholder}
+        </Box>
       </Box>
     );
   }
@@ -184,6 +188,24 @@ function EpisodeSceneDetails(props: EpisodeSceneDetailsProps) {
 
   const isScreenshotGrowing = centerScreenshot && isMetadataMounted;
   const isScreenshotCentered = centerScreenshot && !isMetadataMounted;
+
+  const screenshot = shouldShowScreenshot ? (
+    <EpisodeScreenshot
+      images={images}
+      blur={safeForWorkMode}
+      previewUrl={getStashPreviewUrl(id, episodeFileId)}
+      style={{
+        display: 'block',
+        width: '100%',
+        maxHeight:
+          isScreenshotGrowing || isScreenshotCentered
+            ? 'min(50vh, 480px)'
+            : 240,
+        borderRadius: 4,
+        objectFit: 'contain',
+      }}
+    />
+  ) : null;
 
   return (
     <Box
@@ -222,6 +244,8 @@ function EpisodeSceneDetails(props: EpisodeSceneDetailsProps) {
             ...(fillHeight ? { flex: 1, minHeight: 0, height: '100%' } : null),
           }}
         >
+          {leadingContent}
+
           <Box
             sx={{
               display: 'flex',
@@ -230,45 +254,28 @@ function EpisodeSceneDetails(props: EpisodeSceneDetailsProps) {
               px: 2,
               pt: 1.5,
               pb: 2,
-              ...(fillHeight ? { flex: 1, minHeight: 0, height: '100%' } : null),
+              ...(fillHeight
+                ? { flex: 1, minHeight: 0, height: '100%' }
+                : null),
             }}
           >
-            {shouldShowScreenshot ? (
+            {screenshot ? (
               <Box
-                sx={{
-                  display: 'flex',
-                  flex: isScreenshotCentered ? '1 1 auto' : '0 0 auto',
-                  alignItems: isScreenshotCentered ? 'center' : 'flex-start',
-                  justifyContent: 'center',
-                  width: '100%',
-                  minHeight: 0,
-                  overflow: 'hidden',
-                }}
+                sx={
+                  isScreenshotCentered
+                    ? {
+                        display: 'flex',
+                        flex: '1 1 auto',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '100%',
+                        minHeight: 0,
+                        overflow: 'hidden',
+                      }
+                    : { width: '100%', mb: '12px' }
+                }
               >
-                <Box
-                  sx={{
-                    display: 'flex',
-                    justifyContent: 'center',
-                    width: '100%',
-                    mb: isScreenshotCentered ? 0 : '12px',
-                  }}
-                >
-                  <EpisodeScreenshot
-                    images={images}
-                    blur={safeForWorkMode}
-                    previewUrl={getStashPreviewUrl(id, episodeFileId)}
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      maxHeight:
-                        isScreenshotGrowing || isScreenshotCentered
-                          ? 'min(50vh, 480px)'
-                          : 240,
-                      borderRadius: 4,
-                      objectFit: 'contain',
-                    }}
-                  />
-                </Box>
+                {screenshot}
               </Box>
             ) : null}
 

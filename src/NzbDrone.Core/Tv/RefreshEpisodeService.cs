@@ -48,6 +48,8 @@ namespace NzbDrone.Core.Tv
 
             foreach (var episode in OrderEpisodes(series, dupeFreeRemoteEpisodes))
             {
+                CommandCancellation.ThrowIfCancelled();
+
                 try
                 {
                     var episodeToUpdate = GetEpisodeToUpdate(series, episode, existingEpisodes);

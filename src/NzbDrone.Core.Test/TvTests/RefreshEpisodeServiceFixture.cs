@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
@@ -8,7 +9,9 @@ using NUnit.Framework;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaCover;
+using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource.SkyHook;
+using NzbDrone.Core.ProgressMessaging;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 using NzbDrone.Test.Common;
@@ -345,6 +348,39 @@ namespace NzbDrone.Core.Test.TvTests
             _updatedEpisodes[0].Images.Should().ContainSingle(i =>
                 i.CoverType == MediaCoverTypes.Screenshot &&
                 i.RemoteUrl == "https://example.com/existing.jpg");
+        }
+
+        [Test]
+        public void should_stop_between_scenes_when_cancelled()
+        {
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(new List<Episode>());
+
+            var cancellation = new CancellationTokenSource();
+            var reporter = new Mock<ICommandProgressReporter>();
+            reporter.Setup(r => r.ReportSceneProgress(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>()))
+                .Callback(() => cancellation.Cancel());
+            var progress = new SceneProgressTracker(reporter.Object, "Studio", 2);
+            var episodes = new List<Episode>
+            {
+                new Episode { Title = "One", SeasonNumber = 1, TvdbId = 1, AirDate = "2020-01-01" },
+                new Episode { Title = "Two", SeasonNumber = 1, TvdbId = 2, AirDate = "2020-01-02" }
+            };
+
+            ProgressMessageContext.CancellationToken = cancellation.Token;
+
+            try
+            {
+                Action act = () => Subject.RefreshEpisodeInfo(GetSeries(), episodes, progress);
+                act.Should().Throw<OperationCanceledException>();
+            }
+            finally
+            {
+                ProgressMessageContext.CancellationToken = CancellationToken.None;
+            }
+
+            Mocker.GetMock<IEpisodeService>().Verify(s => s.InsertMany(It.IsAny<List<Episode>>()), Times.Never);
+            Mocker.GetMock<IEpisodeService>().Verify(s => s.UpdateMany(It.IsAny<List<Episode>>()), Times.Never);
         }
     }
 }

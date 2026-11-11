@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
@@ -12,6 +14,7 @@ using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource.ThePornDb;
 using NzbDrone.Core.Notifications;
 using NzbDrone.Core.Notifications.Stash;
+using NzbDrone.Core.ProgressMessaging;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Commands;
@@ -25,11 +28,16 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
         private Series _series;
         private Episode _episode;
         private List<string> _actions;
+        private Dictionary<int, CommandModel> _refreshCommands;
+        private HashSet<int> _cancelledRefreshSeriesIds;
 
         [SetUp]
         public void Setup()
         {
             _actions = new List<string>();
+            _refreshCommands = new Dictionary<int, CommandModel>();
+            _cancelledRefreshSeriesIds = new HashSet<int>();
+            ProgressMessageContext.CancellationToken = CancellationToken.None;
 
             _stashSettings = new StashSettings
             {
@@ -79,15 +87,31 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
                 .Callback<Series>(series => _actions.Add("add"))
                 .Returns<Series>(series =>
                 {
-                    series.Id = _series.Id;
-                    series.Path = _series.Path;
-                    series.Title = _series.Title;
+                    series.Id = series.TvdbId == 66 ? 8 : _series.Id;
+                    series.Path = series.TvdbId == 66 ? "/data/root/Other" : _series.Path;
+                    series.Title = series.TvdbId == 66 ? "Other" : _series.Title;
                     return series;
                 });
 
-            Mocker.GetMock<IExecute<RefreshSeriesCommand>>()
-                .Setup(s => s.Execute(It.IsAny<RefreshSeriesCommand>()))
-                .Callback<RefreshSeriesCommand>(command => _actions.Add(command.IsNewSeries ? "refresh-new" : "refresh"));
+            Mocker.GetMock<IManageCommandQueue>()
+                .Setup(q => q.Push(It.IsAny<RefreshSeriesCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()))
+                .Returns((RefreshSeriesCommand command, CommandPriority priority, CommandTrigger trigger) =>
+                {
+                    _actions.Add(command.IsNewSeries ? "refresh-new" : "refresh");
+                    var seriesId = command.SeriesIds[0];
+                    var model = new CommandModel
+                    {
+                        Id = seriesId,
+                        Body = command,
+                        Status = _cancelledRefreshSeriesIds.Contains(seriesId) ? CommandStatus.Cancelled : CommandStatus.Completed
+                    };
+                    _refreshCommands[model.Id] = model;
+                    return model;
+                });
+
+            Mocker.GetMock<IManageCommandQueue>()
+                .Setup(q => q.Get(It.IsAny<int>()))
+                .Returns<int>(id => _refreshCommands[id]);
 
             Mocker.GetMock<IExecute<ManualImportCommand>>()
                 .Setup(s => s.Execute(It.IsAny<ManualImportCommand>()))
@@ -153,9 +177,11 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
                 series.AddOptions.SearchForCutoffUnmetEpisodes == false &&
                 series.AddOptions.EpisodesToMonitor.Contains(123))));
 
-            Mocker.GetMock<IExecute<RefreshSeriesCommand>>().Verify(s => s.Execute(It.Is<RefreshSeriesCommand>(command =>
+            Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.Is<RefreshSeriesCommand>(command =>
                 command.IsNewSeries &&
-                command.SeriesIds.Contains(_series.Id))));
+                command.SeriesIds.Contains(_series.Id)),
+                It.IsAny<CommandPriority>(),
+                It.IsAny<CommandTrigger>()));
 
             Mocker.GetMock<IExecute<ManualImportCommand>>().Verify(s => s.Execute(It.Is<ManualImportCommand>(command =>
                 command.ImportMode == ImportMode.Auto &&
@@ -183,7 +209,7 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
             result.Imported.Should().Be(1);
             _actions.Should().Equal("import");
             Mocker.GetMock<IAddSeriesService>().Verify(s => s.AddSeries(It.IsAny<Series>()), Times.Never);
-            Mocker.GetMock<IExecute<RefreshSeriesCommand>>().Verify(s => s.Execute(It.IsAny<RefreshSeriesCommand>()), Times.Never);
+            Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.IsAny<RefreshSeriesCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Never);
         }
 
         [Test]
@@ -296,6 +322,97 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
         }
 
         [Test]
+        public void should_continue_with_other_studios_when_one_refresh_is_cancelled()
+        {
+            SetupStashScenes(
+                new StashSceneSpec("9", "Scene", "/data/stash/scene.mp4", "520677d4-7436-4f5a-9b66-d3e1ebc23687"),
+                new StashSceneSpec("10", "Scene 2", "/data/stash/scene2.mp4", "aaaaaaaa-7436-4f5a-9b66-d3e1ebc23687"),
+                new StashSceneSpec("11", "Scene 3", "/data/stash/scene3.mp4", "bbbbbbbb-7436-4f5a-9b66-d3e1ebc23687"));
+
+            Mocker.GetMock<ITpdbSceneClient>()
+                .Setup(c => c.GetSceneByUuid(It.IsAny<string>()))
+                .Returns<string>(uuid =>
+                {
+                    _actions.Add("resolve");
+
+                    if (uuid == "520677d4-7436-4f5a-9b66-d3e1ebc23687")
+                    {
+                        return new TpdbSceneReference { SceneId = 123, SiteId = 55, Title = "Scene" };
+                    }
+
+                    if (uuid == "aaaaaaaa-7436-4f5a-9b66-d3e1ebc23687")
+                    {
+                        return new TpdbSceneReference { SceneId = 124, SiteId = 55, Title = "Scene 2" };
+                    }
+
+                    return new TpdbSceneReference { SceneId = 789, SiteId = 66, Title = "Other" };
+                });
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.FindByTvdbId(It.IsAny<int>()))
+                .Returns((Series)null);
+            Mocker.GetMock<IEpisodeService>()
+                .Setup(s => s.GetEpisodeBySeries(8))
+                .Returns(new List<Episode>
+                {
+                    new Episode
+                    {
+                        Id = 20,
+                        SeriesId = 8,
+                        TvdbId = 789,
+                        EpisodeFileId = 0,
+                        Monitored = true
+                    }
+                });
+            SetupFile("/data/stash/scene.mp4");
+            SetupFile("/data/stash/scene2.mp4");
+            SetupFile("/data/stash/scene3.mp4");
+            _cancelledRefreshSeriesIds.Add(_series.Id);
+
+            var result = Subject.Import();
+
+            result.StudiosAdded.Should().Be(2);
+            result.Imported.Should().Be(1);
+            result.Skipped.Should().Be(2);
+            result.Failed.Should().Be(0);
+            _actions.Should().Equal("resolve", "add", "refresh-new", "resolve", "resolve", "add", "refresh-new", "import");
+            Mocker.GetMock<IExecute<ManualImportCommand>>().Verify(s => s.Execute(It.Is<ManualImportCommand>(command =>
+                command.Files[0].SeriesId == 8 &&
+                command.Files[0].EpisodeIds.Contains(20))), Times.Once);
+        }
+
+        [Test]
+        public void should_cancel_studio_refresh_and_stop_when_import_is_cancelled()
+        {
+            SetupStashScene();
+            Mocker.GetMock<ITpdbSceneClient>()
+                .Setup(c => c.GetSceneByUuid("520677d4-7436-4f5a-9b66-d3e1ebc23687"))
+                .Returns(new TpdbSceneReference { SceneId = 123, SiteId = 55, Title = "Scene" });
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.FindByTvdbId(55))
+                .Returns((Series)null);
+
+            var cancellation = new CancellationTokenSource();
+            ProgressMessageContext.CancellationToken = cancellation.Token;
+            Mocker.GetMock<IManageCommandQueue>()
+                .Setup(q => q.Get(It.IsAny<int>()))
+                .Callback(() => cancellation.Cancel())
+                .Returns(new CommandModel { Id = _series.Id, Status = CommandStatus.Started });
+
+            try
+            {
+                Action act = () => Subject.Import();
+                act.Should().Throw<OperationCanceledException>();
+            }
+            finally
+            {
+                ProgressMessageContext.CancellationToken = CancellationToken.None;
+            }
+
+            Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Cancel(_series.Id), Times.Once);
+            Mocker.GetMock<IExecute<ManualImportCommand>>().Verify(s => s.Execute(It.IsAny<ManualImportCommand>()), Times.Never);
+        }
+
+        [Test]
         public void should_fail_new_studio_when_root_folder_is_not_configured()
         {
             _stashSettings.FullImportRootFolder = null;
@@ -318,50 +435,37 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
 
         private void SetupStashScenes()
         {
+            SetupStashScenes(
+                new StashSceneSpec("9", "Scene", "/data/stash/scene.mp4", "520677d4-7436-4f5a-9b66-d3e1ebc23687"),
+                new StashSceneSpec("10", "Scene 2", "/data/stash/scene2.mp4", "aaaaaaaa-7436-4f5a-9b66-d3e1ebc23687"));
+        }
+
+        private void SetupStashScenes(params StashSceneSpec[] specs)
+        {
             var json = Json.ToJson(new StashGraphQlResponse
             {
                 Data = new StashGraphQlData
                 {
                     FindScenes = new StashFindScenesResult
                     {
-                        Count = 2,
-                        Scenes = new List<StashScene>
+                        Count = specs.Length,
+                        Scenes = new List<StashScene>(Array.ConvertAll(specs, spec => new StashScene
                         {
-                            new StashScene
+                            Id = spec.Id,
+                            Title = spec.Title,
+                            Files = new List<StashSceneFile>
                             {
-                                Id = "9",
-                                Title = "Scene",
-                                Files = new List<StashSceneFile>
-                                {
-                                    new StashSceneFile { Path = "/data/stash/scene.mp4", Basename = "scene.mp4" }
-                                },
-                                StashIds = new List<StashSceneStashId>
-                                {
-                                    new StashSceneStashId
-                                    {
-                                        Endpoint = StashProxy.TpdbEndpoint,
-                                        StashId = "520677d4-7436-4f5a-9b66-d3e1ebc23687"
-                                    }
-                                }
+                                new StashSceneFile { Path = spec.Path, Basename = spec.Title }
                             },
-                            new StashScene
+                            StashIds = new List<StashSceneStashId>
                             {
-                                Id = "10",
-                                Title = "Scene 2",
-                                Files = new List<StashSceneFile>
+                                new StashSceneStashId
                                 {
-                                    new StashSceneFile { Path = "/data/stash/scene2.mp4", Basename = "scene2.mp4" }
-                                },
-                                StashIds = new List<StashSceneStashId>
-                                {
-                                    new StashSceneStashId
-                                    {
-                                        Endpoint = StashProxy.TpdbEndpoint,
-                                        StashId = "aaaaaaaa-7436-4f5a-9b66-d3e1ebc23687"
-                                    }
+                                    Endpoint = StashProxy.TpdbEndpoint,
+                                    StashId = spec.StashId
                                 }
                             }
-                        }
+                        }))
                     }
                 }
             });
@@ -407,6 +511,22 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
             Mocker.GetMock<IHttpClient>()
                 .Setup(c => c.Post(It.IsAny<HttpRequest>()))
                 .Returns<HttpRequest>(r => new HttpResponse(r, new HttpHeader(), json));
+        }
+
+        private sealed class StashSceneSpec
+        {
+            public StashSceneSpec(string id, string title, string path, string stashId)
+            {
+                Id = id;
+                Title = title;
+                Path = path;
+                StashId = stashId;
+            }
+
+            public string Id { get; }
+            public string Title { get; }
+            public string Path { get; }
+            public string StashId { get; }
         }
 
         private void SetupFile(string path)

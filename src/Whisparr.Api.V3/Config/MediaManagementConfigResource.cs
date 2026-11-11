@@ -31,6 +31,11 @@ namespace Whisparr.Api.V3.Config
         public bool ImportExtraFiles { get; set; }
         public string ExtraFileExtensions { get; set; }
         public bool EnableMediaInfo { get; set; }
+
+        public MonitoredSearchMode MonitoredSearchMode { get; set; }
+        public bool DisableSearch429Retries { get; set; }
+        public bool IgnoreSceneDate { get; set; }
+        public bool PartialTitleMatch { get; set; }
     }
 
     public static class MediaManagementConfigResourceMapper
@@ -61,7 +66,11 @@ namespace Whisparr.Api.V3.Config
                 ScriptImportPath = model.ScriptImportPath,
                 ImportExtraFiles = model.ImportExtraFiles,
                 ExtraFileExtensions = model.ExtraFileExtensions,
-                EnableMediaInfo = model.EnableMediaInfo
+                EnableMediaInfo = model.EnableMediaInfo,
+                MonitoredSearchMode = model.MonitoredSearchMode,
+                DisableSearch429Retries = model.DisableSearch429Retries,
+                IgnoreSceneDate = model.IgnoreSceneDate,
+                PartialTitleMatch = model.PartialTitleMatch
             };
         }
     }

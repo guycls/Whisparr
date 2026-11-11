@@ -3,6 +3,7 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
+using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Tv;
@@ -16,6 +17,7 @@ namespace NzbDrone.Core.IndexerSearch
         private readonly ISearchForReleases _releaseSearchService;
         private readonly IProcessDownloadDecisions _processDownloadDecisions;
         private readonly ICommandProgressReporter _commandProgressReporter;
+        private readonly IConfigService _configService;
         private readonly Logger _logger;
 
         public SeriesSearchService(ISeriesService seriesService,
@@ -23,6 +25,7 @@ namespace NzbDrone.Core.IndexerSearch
                                    ISearchForReleases releaseSearchService,
                                    IProcessDownloadDecisions processDownloadDecisions,
                                    ICommandProgressReporter commandProgressReporter,
+                                   IConfigService configService,
                                    Logger logger)
         {
             _seriesService = seriesService;
@@ -30,14 +33,59 @@ namespace NzbDrone.Core.IndexerSearch
             _releaseSearchService = releaseSearchService;
             _processDownloadDecisions = processDownloadDecisions;
             _commandProgressReporter = commandProgressReporter;
+            _configService = configService;
             _logger = logger;
         }
 
         public void Execute(SeriesSearchCommand message)
         {
             var series = _seriesService.GetSeries(message.SeriesId);
-            var downloadedCount = 0;
             var userInvokedSearch = message.Trigger == CommandTrigger.Manual;
+
+            if (_configService.MonitoredSearchMode == MonitoredSearchMode.ReleaseYear)
+            {
+                SearchByReleaseYear(series, userInvokedSearch);
+                return;
+            }
+
+            SearchIndividualScenes(series, userInvokedSearch);
+        }
+
+        private void SearchIndividualScenes(Series series, bool userInvokedSearch)
+        {
+            var downloadedCount = 0;
+            var episodes = _episodeService.GetEpisodeBySeries(series.Id);
+
+            foreach (var episode in episodes.Where(e => e.Monitored && e.AirDate.IsNullOrWhiteSpace()))
+            {
+                _logger.Debug("Skipping monitored scene {0} because it has no release date", episode);
+            }
+
+            var scenesToSearch = episodes
+                .Where(e => e.Monitored && e.AirDate.IsNotNullOrWhiteSpace())
+                .OrderBy(e => e.SeasonNumber)
+                .ThenBy(e => e.AirDate)
+                .ToList();
+
+            var progress = new SceneProgressTracker(_commandProgressReporter, series.Title, scenesToSearch.Count);
+
+            foreach (var episode in scenesToSearch)
+            {
+                CommandCancellation.ThrowIfCancelled();
+
+                var decisions = _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false).GetAwaiter().GetResult();
+                var processDecisions = _processDownloadDecisions.ProcessDecisions(decisions).GetAwaiter().GetResult();
+                downloadedCount += processDecisions.Grabbed.Count;
+
+                progress.ReportSceneProcessed();
+            }
+
+            _logger.ProgressInfo("Series search completed. {0} reports downloaded.", downloadedCount);
+        }
+
+        private void SearchByReleaseYear(Series series, bool userInvokedSearch)
+        {
+            var downloadedCount = 0;
 
             if (series.Seasons.None(s => s.Monitored))
             {
@@ -72,7 +120,7 @@ namespace NzbDrone.Core.IndexerSearch
                 {
                     CommandCancellation.ThrowIfCancelled();
 
-                    var decisions = _releaseSearchService.SeasonSearch(message.SeriesId, season.SeasonNumber, false, true, userInvokedSearch, false).GetAwaiter().GetResult();
+                    var decisions = _releaseSearchService.SeasonSearch(series.Id, season.SeasonNumber, false, true, userInvokedSearch, false).GetAwaiter().GetResult();
                     var processDecisions = _processDownloadDecisions.ProcessDecisions(decisions).GetAwaiter().GetResult();
                     downloadedCount += processDecisions.Grabbed.Count;
 

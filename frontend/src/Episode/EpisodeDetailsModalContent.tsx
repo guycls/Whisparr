@@ -293,33 +293,9 @@ function EpisodeDetailsModalContent(props: EpisodeDetailsModalContentProps) {
               flex: { xs: '0 0 auto', md: `0 0 ${leftPanePercent}%` },
               minWidth: 0,
               minHeight: 0,
-              overflow: 'auto',
+              overflow: 'hidden',
             }}
           >
-            {hasScreenshot ? (
-              <Box
-                sx={(theme) => ({
-                  pt: `${theme.shape.borderRadius}px`,
-                  px: `${theme.shape.borderRadius}px`,
-                })}
-              >
-                <Box
-                  sx={{ borderRadius: 1, overflow: 'hidden', lineHeight: 0 }}
-                >
-                  <EpisodeScreenshot
-                    images={images}
-                    blur={safeForWorkMode}
-                    previewUrl={getStashPreviewUrl(episodeId, episodeFileId)}
-                    style={{
-                      display: 'block',
-                      width: '100%',
-                      height: 'auto',
-                    }}
-                  />
-                </Box>
-              </Box>
-            ) : null}
-
             <EpisodeSceneDetails
               seriesId={seriesId}
               episodeId={episodeId}
@@ -332,6 +308,38 @@ function EpisodeDetailsModalContent(props: EpisodeDetailsModalContentProps) {
               centerScreenshot={false}
               collapseMetadata={false}
               fillHeight={false}
+              leadingContent={
+                hasScreenshot ? (
+                  <Box
+                    sx={(theme) => ({
+                      pt: `${theme.shape.borderRadius}px`,
+                      px: `${theme.shape.borderRadius}px`,
+                    })}
+                  >
+                    <Box
+                      sx={{
+                        borderRadius: 1,
+                        overflow: 'hidden',
+                        lineHeight: 0,
+                      }}
+                    >
+                      <EpisodeScreenshot
+                        images={images}
+                        blur={safeForWorkMode}
+                        previewUrl={getStashPreviewUrl(
+                          episodeId,
+                          episodeFileId
+                        )}
+                        style={{
+                          display: 'block',
+                          width: '100%',
+                          height: 'auto',
+                        }}
+                      />
+                    </Box>
+                  </Box>
+                ) : null
+              }
             />
           </Box>
 

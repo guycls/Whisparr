@@ -91,48 +91,6 @@ function IndexerOptions(props) {
               />
             </FormGroup>
 
-            <FormGroup>
-              <FormLabel>{translate('DisableSearch429Retries')}</FormLabel>
-
-              <FormInputGroup
-                type={inputTypes.CHECK}
-                name="disableSearch429Retries"
-                helpText={translate('DisableSearch429RetriesHelpText')}
-                onChange={onInputChange}
-                {...settings.disableSearch429Retries}
-              />
-            </FormGroup>
-
-            <FormGroup
-              advancedSettings={advancedSettings}
-              isAdvanced={true}
-            >
-              <FormLabel>{translate('IgnoreSceneDate')}</FormLabel>
-
-              <FormInputGroup
-                type={inputTypes.CHECK}
-                name="ignoreSceneDate"
-                helpText={translate('IgnoreSceneDateHelpText')}
-                onChange={onInputChange}
-                {...settings.ignoreSceneDate}
-              />
-            </FormGroup>
-
-            <FormGroup
-              advancedSettings={advancedSettings}
-              isAdvanced={true}
-            >
-              <FormLabel>{translate('PartialTitleMatch')}</FormLabel>
-
-              <FormInputGroup
-                type={inputTypes.CHECK}
-                name="partialTitleMatch"
-                helpText={translate('PartialTitleMatchHelpText')}
-                onChange={onInputChange}
-                {...settings.partialTitleMatch}
-              />
-            </FormGroup>
-
             <FormGroup
               advancedSettings={advancedSettings}
               isAdvanced={true}

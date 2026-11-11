@@ -95,6 +95,7 @@ namespace NzbDrone.Core.Configuration
 
         // Search
         bool CleanFileFormatWhileSearchingScene { get; set; }
+        MonitoredSearchMode MonitoredSearchMode { get; set; }
 
         CertificateValidationType CertificateValidation { get; }
         string ApplicationUrl { get; }

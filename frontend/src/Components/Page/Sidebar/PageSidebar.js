@@ -19,10 +19,22 @@ const DEFAULT_SIDEBAR_WIDTH = 196;
 const MAX_SIDEBAR_WIDTH = 480;
 const BADGE_WIDTH = 44;
 const HANDLE_WIDTH = 6;
+const RAIL_HEIGHT = '62%';
+const THUMB_MIN_RATIO = 0.12;
+const THUMB_WIDTH = 4;
 const PARENT_PADDING_LEFT = 16;
 const ICON_SLOT = 36;
 const CHILD_PADDING_LEFT = PARENT_PADDING_LEFT + ICON_SLOT;
 const PADDING_RIGHT = 16;
+
+const railFrameSx = {
+  position: 'absolute',
+  top: 0,
+  bottom: 0,
+  height: RAIL_HEIGHT,
+  marginTop: 'auto',
+  marginBottom: 'auto'
+};
 
 let measureContext;
 
@@ -55,6 +67,26 @@ function clampSidebarWidth(value, minWidth) {
   const width = Number.isFinite(value) ? value : DEFAULT_SIDEBAR_WIDTH;
 
   return Math.min(MAX_SIDEBAR_WIDTH, Math.max(minWidth, Math.round(width)));
+}
+
+function railGradient(color) {
+  return `linear-gradient(to bottom, transparent, ${color} 12%, ${color} 88%, transparent)`;
+}
+
+function getThumbGeometry(scrollTop, scrollHeight, clientHeight) {
+  const maxScroll = scrollHeight - clientHeight;
+
+  if (maxScroll <= 1 || clientHeight <= 0) {
+    return null;
+  }
+
+  const thumbRatio = Math.min(1, Math.max(THUMB_MIN_RATIO, clientHeight / scrollHeight));
+  const topRatio = (1 - thumbRatio) * (scrollTop / maxScroll);
+
+  return {
+    topRatio,
+    thumbRatio
+  };
 }
 
 const links = [
@@ -303,6 +335,10 @@ function PageSidebar(props) {
   });
   const sidebarWidthRef = useRef(sidebarWidth);
   const dragStartRef = useRef(null);
+  const scrollerRef = useRef(null);
+  const trackRef = useRef(null);
+  const thumbRef = useRef(null);
+  const thumbDragRef = useRef(null);
 
   useEffect(() => {
     const nextWidth = clampSidebarWidth(persistedSidebarWidth, minWidth);
@@ -365,6 +401,103 @@ function PageSidebar(props) {
     }));
   }, [dispatch]);
 
+  const syncThumb = useCallback(() => {
+    const scroller = scrollerRef.current;
+    const thumb = thumbRef.current;
+
+    if (!thumb) {
+      return;
+    }
+
+    const geometry = scroller ?
+      getThumbGeometry(scroller.scrollTop, scroller.scrollHeight, scroller.clientHeight) :
+      null;
+
+    if (!geometry) {
+      thumb.style.visibility = 'hidden';
+
+      return;
+    }
+
+    thumb.style.visibility = 'visible';
+    thumb.style.top = `${geometry.topRatio * 100}%`;
+    thumb.style.height = `${geometry.thumbRatio * 100}%`;
+  }, []);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+
+    if (!scroller || isSmallScreen) {
+      return undefined;
+    }
+
+    const update = () => {
+      syncThumb();
+    };
+
+    update();
+
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+
+    const list = scroller.firstElementChild;
+
+    if (list) {
+      observer.observe(list);
+    }
+
+    scroller.addEventListener('scroll', update, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      scroller.removeEventListener('scroll', update);
+    };
+  }, [isSmallScreen, syncThumb]);
+
+  const handleThumbPointerDown = useCallback((event) => {
+    const scroller = scrollerRef.current;
+
+    if (!scroller) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    thumbDragRef.current = {
+      y: event.clientY,
+      scrollTop: scroller.scrollTop
+    };
+  }, []);
+
+  const handleThumbPointerMove = useCallback((event) => {
+    const drag = thumbDragRef.current;
+    const scroller = scrollerRef.current;
+    const track = trackRef.current;
+    const thumb = thumbRef.current;
+
+    if (!drag || !scroller || !track || !thumb || !event.currentTarget.hasPointerCapture(event.pointerId)) {
+      return;
+    }
+
+    const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+    const travel = track.clientHeight - thumb.offsetHeight;
+
+    if (maxScroll <= 0 || travel <= 0) {
+      return;
+    }
+
+    scroller.scrollTop = drag.scrollTop + ((event.clientY - drag.y) / travel) * maxScroll;
+  }, []);
+
+  const handleThumbPointerUp = useCallback((event) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+
+    thumbDragRef.current = null;
+  }, []);
+
   const urlBase = window.Whisparr.urlBase;
   const pathname = urlBase ? location.pathname.substr(urlBase.length) || '/' : location.pathname;
   const activeParent = getActiveParent(pathname);
@@ -380,6 +513,13 @@ function PageSidebar(props) {
       variant={isSmallScreen ? 'temporary' : 'permanent'}
       open={isSmallScreen ? isSidebarVisible : true}
       onClose={() => onSidebarVisibleChange(false)}
+      slotProps={{
+        paper: {
+          sx: {
+            borderRight: 'none'
+          }
+        }
+      }}
       sx={{
         width: isSmallScreen ? 0 : sidebarWidth,
         flexShrink: 0,
@@ -387,6 +527,7 @@ function PageSidebar(props) {
           width: sidebarWidth,
           boxSizing: 'border-box',
           overflow: 'hidden',
+          borderRight: 'none',
           bgcolor: isSmallScreen ? 'background.paper' : 'transparent',
           backgroundImage: 'none'
         }
@@ -396,88 +537,149 @@ function PageSidebar(props) {
 
       <Box
         sx={{
+          position: 'relative',
           display: 'flex',
           flexDirection: 'column',
           flex: '1 1 auto',
-          minHeight: 0,
-          overflow: 'auto'
+          minHeight: 0
         }}
       >
-        <List sx={{ py: 1 }}>
-          {
-            links.map((link) => {
-              const childWithStatusComponent = _.find(link.children, (child) => {
-                return !!child.statusComponent;
-              });
-
-              const childStatusComponent = childWithStatusComponent ?
-                childWithStatusComponent.statusComponent :
-                null;
-
-              const isActiveParent = activeParent === link.to;
-              const hasActiveChild = hasActiveChildLink(link, pathname);
-
-              return (
-                <PageSidebarItem
-                  key={link.to}
-                  iconName={link.iconName}
-                  title={link.title}
-                  to={link.to}
-                  statusComponent={isActiveParent || !childStatusComponent ? link.statusComponent : childStatusComponent}
-                  isActive={pathname === link.to && !hasActiveChild}
-                  isActiveParent={isActiveParent}
-                  isParentItem={!!link.children}
-                  onPress={onItemPress}
-                >
-                  {
-                    link.children && link.to === activeParent &&
-                      link.children.map((child) => {
-                        return (
-                          <PageSidebarItem
-                            key={child.to}
-                            title={child.title}
-                            to={child.to}
-                            isActive={pathname === child.to}
-                            isParentItem={false}
-                            isChildItem={true}
-                            statusComponent={child.statusComponent}
-                            onPress={onItemPress}
-                          />
-                        );
-                      })
-                  }
-                </PageSidebarItem>
-              );
-            })
-          }
-        </List>
-      </Box>
-
-      {
-        !isSmallScreen &&
-          <Box
-            role="separator"
-            aria-orientation="vertical"
-            aria-label={translate('Resize')}
-            onPointerDown={handleResizePointerDown}
-            onPointerMove={handleResizePointerMove}
-            onPointerUp={handleResizePointerUp}
-            onPointerCancel={handleResizePointerUp}
-            sx={{
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              zIndex: 2,
-              width: HANDLE_WIDTH,
-              height: '100%',
-              cursor: 'col-resize',
-              touchAction: 'none',
-              '&:hover, &:active': {
-                bgcolor: (theme) => alpha(theme.palette.primary.main, 0.45)
+        <Box
+          ref={scrollerRef}
+          sx={{
+            flex: '1 1 auto',
+            minHeight: 0,
+            overflow: 'auto',
+            ...(!isSmallScreen && {
+              scrollbarWidth: 'none',
+              '&::-webkit-scrollbar': {
+                display: 'none'
               }
-            }}
-          />
-      }
+            })
+          }}
+        >
+          <List sx={{ py: 1 }}>
+            {
+              links.map((link) => {
+                const childWithStatusComponent = _.find(link.children, (child) => {
+                  return !!child.statusComponent;
+                });
+
+                const childStatusComponent = childWithStatusComponent ?
+                  childWithStatusComponent.statusComponent :
+                  null;
+
+                const isActiveParent = activeParent === link.to;
+                const hasActiveChild = hasActiveChildLink(link, pathname);
+
+                return (
+                  <PageSidebarItem
+                    key={link.to}
+                    iconName={link.iconName}
+                    title={link.title}
+                    to={link.to}
+                    statusComponent={isActiveParent || !childStatusComponent ? link.statusComponent : childStatusComponent}
+                    isActive={pathname === link.to && !hasActiveChild}
+                    isActiveParent={isActiveParent}
+                    isParentItem={!!link.children}
+                    onPress={onItemPress}
+                  >
+                    {
+                      link.children && link.to === activeParent &&
+                        link.children.map((child) => {
+                          return (
+                            <PageSidebarItem
+                              key={child.to}
+                              title={child.title}
+                              to={child.to}
+                              isActive={pathname === child.to}
+                              isParentItem={false}
+                              isChildItem={true}
+                              statusComponent={child.statusComponent}
+                              onPress={onItemPress}
+                            />
+                          );
+                        })
+                    }
+                  </PageSidebarItem>
+                );
+              })
+            }
+          </List>
+        </Box>
+
+        {
+          !isSmallScreen &&
+            <>
+              <Box
+                ref={trackRef}
+                sx={{
+                  ...railFrameSx,
+                  right: HANDLE_WIDTH + 2,
+                  zIndex: 2,
+                  width: THUMB_WIDTH,
+                  pointerEvents: 'none'
+                }}
+              >
+                <Box
+                  ref={thumbRef}
+                  onPointerDown={handleThumbPointerDown}
+                  onPointerMove={handleThumbPointerMove}
+                  onPointerUp={handleThumbPointerUp}
+                  onPointerCancel={handleThumbPointerUp}
+                  sx={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: 0,
+                    visibility: 'hidden',
+                    borderRadius: '4px',
+                    bgcolor: 'var(--scrollbarBackgroundColor)',
+                    pointerEvents: 'auto',
+                    touchAction: 'none',
+                    '&:hover, &:active': {
+                      bgcolor: 'var(--scrollbarHoverBackgroundColor)'
+                    }
+                  }}
+                />
+              </Box>
+
+              <Box
+                role="separator"
+                aria-orientation="vertical"
+                aria-label={translate('Resize')}
+                onPointerDown={handleResizePointerDown}
+                onPointerMove={handleResizePointerMove}
+                onPointerUp={handleResizePointerUp}
+                onPointerCancel={handleResizePointerUp}
+                sx={{
+                  ...railFrameSx,
+                  right: 0,
+                  zIndex: 3,
+                  width: HANDLE_WIDTH,
+                  cursor: 'col-resize',
+                  touchAction: 'none',
+                  '&::before': {
+                    content: '""',
+                    position: 'absolute',
+                    top: 0,
+                    bottom: 0,
+                    right: 0,
+                    width: '1px',
+                    background: (theme) => railGradient(theme.palette.divider)
+                  },
+                  '&:hover, &:active': {
+                    background: (theme) => railGradient(alpha(theme.palette.primary.main, 0.45))
+                  },
+                  '&:hover::before, &:active::before': {
+                    background: (theme) => railGradient(alpha(theme.palette.primary.main, 0.9))
+                  }
+                }}
+              />
+            </>
+        }
+      </Box>
     </Drawer>
   );
 }

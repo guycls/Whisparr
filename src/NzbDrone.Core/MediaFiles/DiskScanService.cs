@@ -129,6 +129,8 @@ namespace NzbDrone.Core.MediaFiles
                 return;
             }
 
+            CommandCancellation.ThrowIfCancelled();
+
             var videoFilesStopwatch = Stopwatch.StartNew();
             var mediaFileList = FilterPaths(series.Path, GetVideoFiles(series.Path)).ToList();
             videoFilesStopwatch.Stop();
@@ -152,6 +154,8 @@ namespace NzbDrone.Core.MediaFiles
 
             foreach (var file in seriesFiles)
             {
+                CommandCancellation.ThrowIfCancelled();
+
                 var path = Path.Combine(series.Path, file.RelativePath);
                 var fileSize = _diskProvider.GetFileSize(path);
 

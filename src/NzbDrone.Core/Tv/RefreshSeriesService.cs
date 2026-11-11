@@ -68,6 +68,8 @@ namespace NzbDrone.Core.Tv
 
         private Series RefreshSeriesInfo(int seriesId)
         {
+            CommandCancellation.ThrowIfCancelled();
+
             // Get the series before updating, that way any changes made to the series after the refresh started,
             // but before this series was refreshed won't be lost.
             var series = _seriesService.GetSeries(seriesId);
@@ -210,6 +212,10 @@ namespace NzbDrone.Core.Tv
             {
                 _diskScanService.Scan(series);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception e)
             {
                 _logger.Error(e, "Couldn't rescan series {0}", series);
@@ -260,10 +266,17 @@ namespace NzbDrone.Core.Tv
                     try
                     {
                         series = RefreshSeriesInfo(seriesId);
+                        CommandCancellation.ThrowIfCancelled();
                         UpdateTags(series);
+                        CommandCancellation.ThrowIfCancelled();
                         RescanSeries(series, isNew, trigger);
+                        CommandCancellation.ThrowIfCancelled();
                         UpdateOsHashes(series);
                         processedSeries.Add(series);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
                     }
                     catch (SeriesNotFoundException)
                     {
@@ -306,13 +319,20 @@ namespace NzbDrone.Core.Tv
                             processedSeries.Add(seriesLocal);
                             continue;
                         }
+                        catch (OperationCanceledException)
+                        {
+                            throw;
+                        }
                         catch (Exception e)
                         {
                             _logger.Error(e, "Couldn't refresh info for {0}", seriesLocal);
                         }
 
+                        CommandCancellation.ThrowIfCancelled();
                         UpdateTags(series);
+                        CommandCancellation.ThrowIfCancelled();
                         RescanSeries(seriesLocal, false, trigger);
+                        CommandCancellation.ThrowIfCancelled();
                         UpdateOsHashes(seriesLocal);
                     }
                     else
@@ -327,9 +347,15 @@ namespace NzbDrone.Core.Tv
                 }
             }
 
+            CommandCancellation.ThrowIfCancelled();
+
             try
             {
                 _hardLinkScanService.UpdateHardLinks(processedSeries);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
             }
             catch (Exception e)
             {

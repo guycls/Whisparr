@@ -94,6 +94,21 @@ const deleteBehaviorOptions = [
   }
 ];
 
+const monitoredSearchModeOptions = [
+  {
+    key: 'individualScenes',
+    get value() {
+      return translate('IndividualScenes');
+    }
+  },
+  {
+    key: 'releaseYear',
+    get value() {
+      return translate('ReleaseYear');
+    }
+  }
+];
+
 const fileDateOptions = [
   {
     key: 'none',
@@ -203,16 +218,24 @@ class MediaManagement extends Component {
                     </FieldSet> : null
                 }
 
-                {
-                  advancedSettings ?
-                    <FieldSet
-                      legend={translate('Importing')}
-                    >
-                      <FormGroup
-                        advancedSettings={advancedSettings}
-                        isAdvanced={true}
-                        size={sizes.SMALL}
-                      >
+                <FieldSet legend={translate('Importing')}>
+                  <FormGroup size={sizes.MEDIUM}>
+                    <FormLabel>{translate('PartialTitleMatch')}</FormLabel>
+
+                    <FormInputGroup
+                      type={inputTypes.CHECK}
+                      name="partialTitleMatch"
+                      helpText={translate('PartialTitleMatchHelpText')}
+                      onChange={onInputChange}
+                      {...settings.partialTitleMatch}
+                    />
+                  </FormGroup>
+
+                  <FormGroup
+                    advancedSettings={advancedSettings}
+                    isAdvanced={true}
+                    size={sizes.SMALL}
+                  >
                         <FormLabel>{translate('EpisodeTitleRequired')}</FormLabel>
 
                         <FormInputGroup
@@ -310,7 +333,11 @@ class MediaManagement extends Component {
                           </FormGroup> : null
                       }
 
-                      <FormGroup size={sizes.MEDIUM}>
+                      <FormGroup
+                        advancedSettings={advancedSettings}
+                        isAdvanced={true}
+                        size={sizes.MEDIUM}
+                      >
                         <FormLabel>{translate('ImportExtraFiles')}</FormLabel>
 
                         <FormInputGroup
@@ -342,8 +369,46 @@ class MediaManagement extends Component {
                             />
                           </FormGroup> : null
                       }
-                    </FieldSet> : null
-                }
+                </FieldSet>
+
+                <FieldSet legend={translate('Search')}>
+                  <FormGroup size={sizes.MEDIUM}>
+                    <FormLabel>{translate('MonitoredSearchMode')}</FormLabel>
+
+                    <FormInputGroup
+                      type={inputTypes.SELECT}
+                      name="monitoredSearchMode"
+                      helpText={translate('MonitoredSearchModeHelpText')}
+                      values={monitoredSearchModeOptions}
+                      onChange={onInputChange}
+                      {...settings.monitoredSearchMode}
+                    />
+                  </FormGroup>
+
+                  <FormGroup size={sizes.MEDIUM}>
+                    <FormLabel>{translate('DisableSearch429Retries')}</FormLabel>
+
+                    <FormInputGroup
+                      type={inputTypes.CHECK}
+                      name="disableSearch429Retries"
+                      helpText={translate('DisableSearch429RetriesHelpText')}
+                      onChange={onInputChange}
+                      {...settings.disableSearch429Retries}
+                    />
+                  </FormGroup>
+
+                  <FormGroup size={sizes.MEDIUM}>
+                    <FormLabel>{translate('IgnoreSceneDate')}</FormLabel>
+
+                    <FormInputGroup
+                      type={inputTypes.CHECK}
+                      name="ignoreSceneDate"
+                      helpText={translate('IgnoreSceneDateHelpText')}
+                      onChange={onInputChange}
+                      {...settings.ignoreSceneDate}
+                    />
+                  </FormGroup>
+                </FieldSet>
 
                 <FieldSet
                   legend={translate('FileManagement')}

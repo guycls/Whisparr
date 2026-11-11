@@ -3,21 +3,21 @@ import React, { Component } from 'react';
 import { connect } from 'react-redux';
 import { createSelector } from 'reselect';
 import * as releaseActions from 'Store/Actions/releaseActions';
-import { fetchGeneralSettings, fetchIndexerOptions } from 'Store/Actions/settingsActions';
+import { fetchGeneralSettings, fetchMediaManagementSettings } from 'Store/Actions/settingsActions';
 import createClientSideCollectionSelector from 'Store/Selectors/createClientSideCollectionSelector';
 import createUISettingsSelector from 'Store/Selectors/createUISettingsSelector';
 import getEpisodeIndexerSearchQuery from './getEpisodeIndexerSearchQuery';
 import InteractiveSearch from './InteractiveSearch';
 
 function areEpisodeSearchSettingsReady({
-  isIndexerOptionsPopulated,
+  isMediaManagementPopulated,
   isGeneralSettingsPopulated,
-  isIndexerOptionsFetching,
+  isMediaManagementFetching,
   isGeneralSettingsFetching
 }) {
-  return isIndexerOptionsPopulated &&
+  return isMediaManagementPopulated &&
     isGeneralSettingsPopulated &&
-    !isIndexerOptionsFetching &&
+    !isMediaManagementFetching &&
     !isGeneralSettingsFetching;
 }
 
@@ -31,9 +31,9 @@ function createMapStateToProps(appState, { type, searchPayload }) {
     (state) => state.seriesDetails.unifiedGrid.items,
     (state) => state.series.itemMap,
     (state) => state.series.items,
-    (state) => state.settings.indexerOptions.isPopulated,
-    (state) => state.settings.indexerOptions.isFetching,
-    (state) => state.settings.indexerOptions.item,
+    (state) => state.settings.mediaManagement.isPopulated,
+    (state) => state.settings.mediaManagement.isFetching,
+    (state) => state.settings.mediaManagement.item,
     (state) => state.settings.general.isPopulated,
     (state) => state.settings.general.isFetching,
     (state) => state.settings.general.item,
@@ -46,9 +46,9 @@ function createMapStateToProps(appState, { type, searchPayload }) {
       unifiedGridEpisodes,
       itemMap,
       allSeries,
-      isIndexerOptionsPopulated,
-      isIndexerOptionsFetching,
-      indexerOptions,
+      isMediaManagementPopulated,
+      isMediaManagementFetching,
+      mediaManagementSettings,
       isGeneralSettingsPopulated,
       isGeneralSettingsFetching,
       generalSettings
@@ -62,7 +62,7 @@ function createMapStateToProps(appState, { type, searchPayload }) {
         allSeries[itemMap[searchPayload.seriesId]] :
         undefined;
 
-      const ignoreSceneDate = indexerOptions?.ignoreSceneDate ?? false;
+      const ignoreSceneDate = mediaManagementSettings?.ignoreSceneDate ?? false;
       const cleanFileFormatWhileSearchingScene = generalSettings?.cleanFileFormatWhileSearchingScene ?? false;
       const defaultSearchTerm = getEpisodeIndexerSearchQuery(
         series,
@@ -72,9 +72,9 @@ function createMapStateToProps(appState, { type, searchPayload }) {
       );
 
       const settingsReady = areEpisodeSearchSettingsReady({
-        isIndexerOptionsPopulated,
+        isMediaManagementPopulated,
         isGeneralSettingsPopulated,
-        isIndexerOptionsFetching,
+        isMediaManagementFetching,
         isGeneralSettingsFetching
       });
 
@@ -84,9 +84,9 @@ function createMapStateToProps(appState, { type, searchPayload }) {
         timeFormat: uiSettings.timeFormat,
         searchTerm: settingsReady ? (searchTerm || defaultSearchTerm) : defaultSearchTerm,
         defaultSearchTerm,
-        isIndexerOptionsPopulated,
+        isMediaManagementPopulated,
         isGeneralSettingsPopulated,
-        isIndexerOptionsFetching,
+        isMediaManagementFetching,
         isGeneralSettingsFetching,
         areEpisodeSearchSettingsReady: settingsReady,
         ...releases
@@ -101,8 +101,8 @@ function createMapDispatchToProps(dispatch, props) {
       dispatch(releaseActions.fetchReleases(payload));
     },
 
-    dispatchFetchIndexerOptions() {
-      dispatch(fetchIndexerOptions());
+    dispatchFetchMediaManagementSettings() {
+      dispatch(fetchMediaManagementSettings());
     },
 
     dispatchFetchGeneralSettings() {
@@ -139,16 +139,16 @@ class InteractiveSearchConnector extends Component {
   componentDidMount() {
     const {
       type,
-      isIndexerOptionsPopulated,
-      dispatchFetchIndexerOptions,
+      isMediaManagementPopulated,
+      dispatchFetchMediaManagementSettings,
       dispatchFetchGeneralSettings
     } = this.props;
 
     if (type === 'episode') {
       dispatchFetchGeneralSettings();
 
-      if (!isIndexerOptionsPopulated) {
-        dispatchFetchIndexerOptions();
+      if (!isMediaManagementPopulated) {
+        dispatchFetchMediaManagementSettings();
       }
 
       return;
@@ -211,7 +211,7 @@ class InteractiveSearchConnector extends Component {
   render() {
     const {
       dispatchFetchReleases,
-      dispatchFetchIndexerOptions,
+      dispatchFetchMediaManagementSettings,
       dispatchFetchGeneralSettings,
       type,
       searchTerm,
@@ -234,15 +234,15 @@ InteractiveSearchConnector.propTypes = {
   type: PropTypes.string.isRequired,
   searchPayload: PropTypes.object.isRequired,
   isPopulated: PropTypes.bool,
-  isIndexerOptionsPopulated: PropTypes.bool,
+  isMediaManagementPopulated: PropTypes.bool,
   isGeneralSettingsPopulated: PropTypes.bool,
-  isIndexerOptionsFetching: PropTypes.bool,
+  isMediaManagementFetching: PropTypes.bool,
   isGeneralSettingsFetching: PropTypes.bool,
   areEpisodeSearchSettingsReady: PropTypes.bool,
   searchTerm: PropTypes.string,
   defaultSearchTerm: PropTypes.string,
   dispatchFetchReleases: PropTypes.func,
-  dispatchFetchIndexerOptions: PropTypes.func,
+  dispatchFetchMediaManagementSettings: PropTypes.func,
   dispatchFetchGeneralSettings: PropTypes.func
 };
 

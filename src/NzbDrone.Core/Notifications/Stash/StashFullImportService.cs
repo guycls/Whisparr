@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles.EpisodeImport;
 using NzbDrone.Core.MediaFiles.EpisodeImport.Manual;
@@ -35,7 +37,7 @@ namespace NzbDrone.Core.Notifications.Stash
         private readonly ISeriesService _seriesService;
         private readonly IEpisodeService _episodeService;
         private readonly IAddSeriesService _addSeriesService;
-        private readonly IExecute<RefreshSeriesCommand> _refreshSeries;
+        private readonly IManageCommandQueue _commandQueueManager;
         private readonly IExecute<ManualImportCommand> _manualImport;
         private readonly Logger _logger;
 
@@ -47,7 +49,7 @@ namespace NzbDrone.Core.Notifications.Stash
                                       ISeriesService seriesService,
                                       IEpisodeService episodeService,
                                       IAddSeriesService addSeriesService,
-                                      IExecute<RefreshSeriesCommand> refreshSeries,
+                                      IManageCommandQueue commandQueueManager,
                                       IExecute<ManualImportCommand> manualImport,
                                       Logger logger)
         {
@@ -59,7 +61,7 @@ namespace NzbDrone.Core.Notifications.Stash
             _seriesService = seriesService;
             _episodeService = episodeService;
             _addSeriesService = addSeriesService;
-            _refreshSeries = refreshSeries;
+            _commandQueueManager = commandQueueManager;
             _manualImport = manualImport;
             _logger = logger;
         }
@@ -107,11 +109,12 @@ namespace NzbDrone.Core.Notifications.Stash
             var studiosAdded = new HashSet<int>();
             var importedSceneIds = new HashSet<int>();
             var studiosMissingSettings = new HashSet<int>();
+            var refreshCancelledSiteIds = new HashSet<int>();
 
             for (var i = 0; i < scenes.Count; i++)
             {
                 CommandCancellation.ThrowIfCancelled();
-                ProcessScene(settings, scenes[i], i + 1, scenes.Count, studios, studiosAdded, importedSceneIds, studiosMissingSettings, result);
+                ProcessScene(settings, scenes[i], i + 1, scenes.Count, studios, studiosAdded, importedSceneIds, studiosMissingSettings, refreshCancelledSiteIds, result);
             }
 
             _logger.ProgressInfo(
@@ -176,7 +179,7 @@ namespace NzbDrone.Core.Notifications.Stash
             return scenes;
         }
 
-        private void ProcessScene(StashSettings settings, StashScene scene, int index, int total, Dictionary<int, Series> studios, HashSet<int> studiosAdded, HashSet<int> importedSceneIds, HashSet<int> studiosMissingSettings, StashFullImportResult result)
+        private void ProcessScene(StashSettings settings, StashScene scene, int index, int total, Dictionary<int, Series> studios, HashSet<int> studiosAdded, HashSet<int> importedSceneIds, HashSet<int> studiosMissingSettings, HashSet<int> refreshCancelledSiteIds, StashFullImportResult result)
         {
             _logger.ProgressTrace("Full import: scene {0}/{1}", index, total);
 
@@ -236,11 +239,19 @@ namespace NzbDrone.Core.Notifications.Stash
                 studiosAdded,
                 importedSceneIds,
                 studiosMissingSettings,
+                refreshCancelledSiteIds,
                 result);
         }
 
-        private void ImportScene(StashSettings settings, StashSceneCandidate scene, Dictionary<int, Series> studios, HashSet<int> studiosAdded, HashSet<int> importedSceneIds, HashSet<int> studiosMissingSettings, StashFullImportResult result)
+        private void ImportScene(StashSettings settings, StashSceneCandidate scene, Dictionary<int, Series> studios, HashSet<int> studiosAdded, HashSet<int> importedSceneIds, HashSet<int> studiosMissingSettings, HashSet<int> refreshCancelledSiteIds, StashFullImportResult result)
         {
+            if (refreshCancelledSiteIds.Contains(scene.SiteId))
+            {
+                _logger.Debug("Full import: skipping studio {0} because its refresh was cancelled", scene.SiteId);
+                result.Skipped++;
+                return;
+            }
+
             if (studiosMissingSettings.Contains(scene.SiteId))
             {
                 result.Failed++;
@@ -335,22 +346,26 @@ namespace NzbDrone.Core.Notifications.Stash
 
             if (addedStudio || episode == null)
             {
-                try
+                var refreshStatus = RefreshStudio(series, addedStudio);
+
+                if (refreshStatus == CommandStatus.Cancelled || refreshStatus == CommandStatus.Aborted)
                 {
-                    _logger.ProgressInfo("Full import: refreshing studio {0}", series.Title);
-                    _refreshSeries.Execute(new RefreshSeriesCommand(new List<int> { series.Id }, addedStudio));
-                    series = _seriesService.GetSeries(series.Id) ?? series;
-                    studios[scene.SiteId] = series;
+                    _logger.Info("Full import: studio refresh cancelled for {0}", series.Title);
+                    refreshCancelledSiteIds.Add(scene.SiteId);
+                    result.Skipped++;
+                    return;
                 }
-                catch (Exception ex)
+
+                if (refreshStatus != CommandStatus.Completed)
                 {
-                    _logger.Error(ex, "Full import: failed to refresh studio {0}", series.Title);
                     result.Failed++;
                     return;
                 }
 
                 try
                 {
+                    series = _seriesService.GetSeries(series.Id) ?? series;
+                    studios[scene.SiteId] = series;
                     episode = FindEpisode(series.Id, scene.SceneId);
                 }
                 catch (Exception ex)
@@ -419,6 +434,73 @@ namespace NzbDrone.Core.Notifications.Stash
                 _logger.Error(ex, "Full import: failed to import scene {0} for {1}", scene.SceneId, series.Title);
                 result.Failed++;
             }
+        }
+
+        private CommandStatus RefreshStudio(Series series, bool isNewSeries)
+        {
+            _logger.ProgressInfo("Full import: refreshing studio {0}", series.Title);
+
+            CommandModel command;
+
+            try
+            {
+                command = _commandQueueManager.Push(new RefreshSeriesCommand(new List<int> { series.Id }, isNewSeries));
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Full import: failed to queue refresh for studio {0}", series.Title);
+                return CommandStatus.Failed;
+            }
+
+            try
+            {
+                return WaitForStudioRefresh(command);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Full import: failed to refresh studio {0}", series.Title);
+                return CommandStatus.Failed;
+            }
+        }
+
+        private CommandStatus WaitForStudioRefresh(CommandModel command)
+        {
+            while (true)
+            {
+                CancelRefreshIfImportCancelled(command.Id);
+
+                var current = _commandQueueManager.Get(command.Id) ?? command;
+
+                if (current.Status != CommandStatus.Queued && current.Status != CommandStatus.Started)
+                {
+                    return current.Status;
+                }
+
+                CancelRefreshIfImportCancelled(command.Id);
+                Thread.Sleep(100);
+            }
+        }
+
+        private void CancelRefreshIfImportCancelled(int commandId)
+        {
+            if (!CommandCancellation.Token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            try
+            {
+                _commandQueueManager.Cancel(commandId);
+            }
+            catch (NzbDroneClientException)
+            {
+            }
+
+            CommandCancellation.ThrowIfCancelled();
         }
 
         private Episode FindEpisode(int seriesId, int sceneId)

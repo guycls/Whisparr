@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
@@ -7,6 +9,7 @@ using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.ThePornDb;
+using NzbDrone.Core.ProgressMessaging;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 
@@ -182,6 +185,34 @@ namespace NzbDrone.Core.Test.MetadataSource
 
             reporter.Verify(v => v.ReportSceneProgress("Studio A", 1, 2), Times.Once);
             reporter.Verify(v => v.ReportSceneProgress("Studio A", 2, 2), Times.Once);
+        }
+
+        [Test]
+        public void should_stop_enriching_when_cancelled()
+        {
+            Mocker.GetMock<IConfigService>()
+                .SetupGet(c => c.TpdbApiKey)
+                .Returns("test-key");
+
+            var cancellation = new CancellationTokenSource();
+            Mocker.GetMock<ITpdbSceneClient>()
+                .Setup(c => c.GetScreenshotUrl(123))
+                .Callback(() => cancellation.Cancel())
+                .Returns("https://example.com/one.jpg");
+
+            ProgressMessageContext.CancellationToken = cancellation.Token;
+
+            try
+            {
+                Action act = () => Subject.Enrich(new List<Episode> { CreateEpisode(123), CreateEpisode(456) });
+                act.Should().Throw<OperationCanceledException>();
+            }
+            finally
+            {
+                ProgressMessageContext.CancellationToken = CancellationToken.None;
+            }
+
+            Mocker.GetMock<ITpdbSceneClient>().Verify(c => c.GetScreenshotUrl(456), Times.Never);
         }
 
         private static Episode CreateEpisode(int tvdbId)

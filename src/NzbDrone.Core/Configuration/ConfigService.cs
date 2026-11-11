@@ -409,6 +409,12 @@ namespace NzbDrone.Core.Configuration
             set { SetValue("CleanFileFormatWhileSearchingScene", value); }
         }
 
+        public MonitoredSearchMode MonitoredSearchMode
+        {
+            get { return GetValueEnum("MonitoredSearchMode", MonitoredSearchMode.IndividualScenes); }
+            set { SetValue("MonitoredSearchMode", value); }
+        }
+
         public CertificateValidationType CertificateValidation =>
             GetValueEnum("CertificateValidation", CertificateValidationType.Enabled);
 

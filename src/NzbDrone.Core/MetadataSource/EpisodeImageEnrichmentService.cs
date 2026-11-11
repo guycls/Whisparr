@@ -47,6 +47,8 @@ namespace NzbDrone.Core.MetadataSource
 
             for (var i = 0; i < toEnrich.Count; i++)
             {
+                CommandCancellation.ThrowIfCancelled();
+
                 var episode = toEnrich[i];
 
                 try

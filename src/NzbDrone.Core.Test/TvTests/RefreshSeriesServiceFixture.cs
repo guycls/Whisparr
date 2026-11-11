@@ -262,5 +262,49 @@ namespace NzbDrone.Core.Test.TvTests
 
             ExceptionVerification.ExpectedErrors(1);
         }
+
+        [Test]
+        public void should_not_rescan_when_refresh_is_cancelled()
+        {
+            Mocker.GetMock<IProvideSeriesInfo>()
+                  .Setup(s => s.GetSeriesInfo(It.IsAny<int>()))
+                  .Throws(new OperationCanceledException());
+
+            Assert.Throws<OperationCanceledException>(() => Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id })));
+
+            Mocker.GetMock<IDiskScanService>()
+                  .Verify(v => v.Scan(It.IsAny<Series>()), Times.Never());
+        }
+
+        [Test]
+        public void should_not_refresh_later_studios_when_library_refresh_is_cancelled()
+        {
+            var second = _series.JsonClone();
+            second.Id = _series.Id + 1;
+            second.TvdbId = _series.TvdbId + 1;
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.GetAllSeries())
+                  .Returns(new List<Series> { _series, second });
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(s => s.GetSeries(second.Id))
+                  .Returns(second);
+
+            Mocker.GetMock<IProvideSeriesInfo>()
+                  .Setup(s => s.GetSeriesInfo(It.IsAny<int>()))
+                  .Throws(new OperationCanceledException());
+
+            var command = new RefreshSeriesCommand();
+            command.Trigger = CommandTrigger.Manual;
+
+            Assert.Throws<OperationCanceledException>(() => Subject.Execute(command));
+
+            Mocker.GetMock<IProvideSeriesInfo>()
+                  .Verify(s => s.GetSeriesInfo(It.IsAny<int>()), Times.Once());
+
+            Mocker.GetMock<IDiskScanService>()
+                  .Verify(v => v.Scan(It.IsAny<Series>()), Times.Never());
+        }
     }
 }
