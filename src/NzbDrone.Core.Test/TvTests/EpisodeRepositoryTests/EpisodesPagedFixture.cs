@@ -100,8 +100,38 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
 
             var result = Subject.GetEpisodesPaged(pagingSpec, _series.Id, filter);
 
-            result.TotalRecords.Should().Be(1);
-            result.Records.Single().Runtime.Should().Be(60);
+            result.TotalRecords.Should().Be(2);
+            result.Records.Select(e => e.Runtime).Should().Equal(45, 60);
+        }
+
+        // Runtimes of the episodes: 0 and 60 have no file, 45 is SDTV, 90 is HDTV-720p
+        [TestCase(0, 0, new[] { 0, 60 })]
+        [TestCase(1, 1, new[] { 45 })]
+        [TestCase(3, 3, new[] { 90 })]
+        [TestCase(1, 5, new[] { 45, 90 })]
+        [TestCase(0, 1, new[] { 0, 45, 60 })]
+        [TestCase(4, 6, new int[0])]
+        [TestCase(0, 6, new[] { 0, 45, 60, 90 })]
+        public void should_filter_by_quality_range(int minIndex, int maxIndex, int[] expectedRuntimes)
+        {
+            var pagingSpec = new PagingSpec<Episode>
+            {
+                Page = 1,
+                PageSize = 10,
+                SortKey = "Runtime",
+                SortDirection = SortDirection.Ascending
+            };
+
+            var filter = new EpisodePagedFilter
+            {
+                QualityMinIndex = minIndex,
+                QualityMaxIndex = maxIndex
+            };
+
+            var result = Subject.GetEpisodesPaged(pagingSpec, _series.Id, filter);
+
+            result.TotalRecords.Should().Be(expectedRuntimes.Length);
+            result.Records.Select(e => e.Runtime).Should().Equal(expectedRuntimes);
         }
 
         [Test]
@@ -109,6 +139,7 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
         {
             var series = Builder<Series>.CreateNew()
                 .With(s => s.Id = 0)
+                .With(s => s.TvdbId = _series.TvdbId + 1)
                 .With(s => s.TitleSlug = "runtime-filter-series")
                 .Build();
 
