@@ -1,20 +1,22 @@
-import React, { ReactNode } from 'react';
-import Link, { LinkProps } from 'Components/Link/Link';
-import TableRowCell from './TableRowCell';
+import React, { SyntheticEvent } from 'react';
+import getPressableProps, {
+  pressableSx,
+} from 'Components/Table/getPressableProps';
+import TableRowCell, { TableRowCellProps } from './TableRowCell';
 
-interface TableRowCellButtonProps extends LinkProps {
-  className?: string;
-  children: ReactNode;
+interface TableRowCellButtonProps extends TableRowCellProps {
+  isDisabled?: boolean;
+  onPress(event: SyntheticEvent): void;
 }
 
 function TableRowCellButton(props: TableRowCellButtonProps) {
-  const { className, ...otherProps } = props;
+  const { isDisabled = false, sx, onPress, ...otherProps } = props;
 
   return (
-    <Link
-      className={className}
-      component={TableRowCell as unknown as LinkProps['component']}
+    <TableRowCell
+      sx={[isDisabled ? null : pressableSx, ...(Array.isArray(sx) ? sx : [sx])]}
       {...otherProps}
+      {...getPressableProps(onPress, isDisabled)}
     />
   );
 }
