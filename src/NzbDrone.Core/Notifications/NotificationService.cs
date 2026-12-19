@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.HealthCheck;
+using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.ThingiProvider;
 using NzbDrone.Core.Tv;
@@ -18,6 +21,8 @@ namespace NzbDrone.Core.Notifications
     public class NotificationService
         : IHandle<EpisodeGrabbedEvent>,
           IHandle<EpisodeImportedEvent>,
+          IHandle<DownloadCompletedEvent>,
+          IHandle<UntrackedDownloadCompletedEvent>,
           IHandle<SeriesRenamedEvent>,
           IHandle<SeriesAddCompletedEvent>,
           IHandle<SeriesDeletedEvent>,
@@ -31,6 +36,8 @@ namespace NzbDrone.Core.Notifications
           IHandleAsync<RenameCompletedEvent>,
           IHandleAsync<HealthCheckCompleteEvent>
     {
+        private const int MaxEpisodesListedInImportComplete = 10;
+
         private readonly INotificationFactory _notificationFactory;
         private readonly INotificationStatusService _notificationStatusService;
         private readonly Logger _logger;
@@ -61,6 +68,38 @@ namespace NzbDrone.Core.Notifications
                                     episodeNumbers,
                                     episodeTitles,
                                     qualityString);
+        }
+
+        private string GetImportCompleteMessage(Series series, List<Episode> episodes, QualityModel quality)
+        {
+            // A SiteRIP can hold hundreds of scenes, listing them all exceeds the message limit of most services.
+            if (episodes.Empty() || episodes.Count > MaxEpisodesListedInImportComplete)
+            {
+                return $"{series.Title} - {episodes.Count} scenes [{quality.Quality}]";
+            }
+
+            return GetMessage(series, episodes, quality);
+        }
+
+        private static QualityModel GetImportCompleteQuality(ParsedEpisodeInfo parsedEpisodeInfo, List<EpisodeFile> episodeFiles)
+        {
+            var releaseQuality = parsedEpisodeInfo?.Quality;
+
+            if (releaseQuality != null && releaseQuality.Quality != Quality.Unknown)
+            {
+                return releaseQuality;
+            }
+
+            return episodeFiles.FirstOrDefault()?.Quality ?? releaseQuality ?? new QualityModel();
+        }
+
+        private static string GetDestinationPath(Series series, List<EpisodeFile> episodeFiles)
+        {
+            var paths = episodeFiles.Where(f => f.SeriesId == series.Id)
+                                    .Select(f => Path.Combine(series.Path, f.RelativePath))
+                                    .ToList();
+
+            return paths.Any() ? paths.GetLongestCommonPath() : series.Path;
         }
 
         private bool ShouldHandleSeries(ProviderDefinition definition, Series series)
@@ -166,6 +205,103 @@ namespace NzbDrone.Core.Notifications
                 {
                     _notificationStatusService.RecordFailure(notification.Definition.Id);
                     _logger.Warn(ex, "Unable to send OnDownload notification to: " + notification.Definition.Name);
+                }
+            }
+        }
+
+        public void Handle(DownloadCompletedEvent message)
+        {
+            var notifications = _notificationFactory.OnImportCompleteEnabled();
+
+            if (notifications.Empty())
+            {
+                return;
+            }
+
+            var downloadItem = message.TrackedDownload.DownloadItem;
+            var remoteEpisode = message.TrackedDownload.RemoteEpisode;
+            var episodeFiles = message.EpisodeFiles;
+
+            // The release may not have been matched to a series, or the user may have chosen a different one for a manual import.
+            var series = remoteEpisode?.Series?.Id == message.SeriesId
+                ? remoteEpisode.Series
+                : episodeFiles.FirstOrDefault(f => f.SeriesId == message.SeriesId)?.Series?.Value;
+
+            if (series == null)
+            {
+                _logger.Debug("Unable to send OnImportComplete notifications for {0}, series is unknown", downloadItem.Title);
+                return;
+            }
+
+            // Episodes of a SiteRIP are removed from the tracked download as they're handled, the imported files are the complete list.
+            var episodes = episodeFiles.SelectMany(f => f.Episodes?.Value ?? new List<Episode>())
+                                       .DistinctBy(e => e.Id)
+                                       .ToList();
+
+            if (episodes.Empty() && remoteEpisode?.Series?.Id == message.SeriesId)
+            {
+                episodes = remoteEpisode.Episodes ?? episodes;
+            }
+
+            var quality = GetImportCompleteQuality(remoteEpisode?.ParsedEpisodeInfo, episodeFiles);
+
+            SendImportComplete(notifications, new ImportCompleteMessage
+            {
+                Message = GetImportCompleteMessage(series, episodes, quality),
+                Series = series,
+                Episodes = episodes,
+                EpisodeFiles = episodeFiles,
+                DownloadClientInfo = downloadItem.DownloadClientInfo,
+                DownloadId = downloadItem.DownloadId,
+                Release = message.Release,
+                SourcePath = (message.TrackedDownload.ImportItem ?? downloadItem).OutputPath.FullPath,
+                DestinationPath = GetDestinationPath(series, episodeFiles),
+                ReleaseGroup = remoteEpisode?.ParsedEpisodeInfo?.ReleaseGroup ?? episodeFiles.FirstOrDefault()?.ReleaseGroup,
+                ReleaseQuality = quality
+            });
+        }
+
+        public void Handle(UntrackedDownloadCompletedEvent message)
+        {
+            var notifications = _notificationFactory.OnImportCompleteEnabled();
+
+            if (notifications.Empty())
+            {
+                return;
+            }
+
+            var episodes = message.Episodes.DistinctBy(e => e.Id).ToList();
+            var quality = GetImportCompleteQuality(message.ParsedEpisodeInfo, message.EpisodeFiles);
+
+            SendImportComplete(notifications, new ImportCompleteMessage
+            {
+                Message = GetImportCompleteMessage(message.Series, episodes, quality),
+                Series = message.Series,
+                Episodes = episodes,
+                EpisodeFiles = message.EpisodeFiles,
+                SourcePath = message.SourcePath,
+                DestinationPath = GetDestinationPath(message.Series, message.EpisodeFiles),
+                ReleaseGroup = message.ParsedEpisodeInfo?.ReleaseGroup ?? message.EpisodeFiles.FirstOrDefault()?.ReleaseGroup,
+                ReleaseQuality = quality
+            });
+        }
+
+        private void SendImportComplete(List<INotification> notifications, ImportCompleteMessage importCompleteMessage)
+        {
+            foreach (var notification in notifications)
+            {
+                try
+                {
+                    if (ShouldHandleSeries(notification.Definition, importCompleteMessage.Series))
+                    {
+                        notification.OnImportComplete(importCompleteMessage);
+                        _notificationStatusService.RecordSuccess(notification.Definition.Id);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _notificationStatusService.RecordFailure(notification.Definition.Id);
+                    _logger.Warn(ex, "Unable to send OnImportComplete notification to: " + notification.Definition.Name);
                 }
             }
         }

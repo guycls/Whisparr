@@ -613,7 +613,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
 
             var untrackedImports = imported
                 .Where(i => i.Result == ImportResultType.Imported && i.EpisodeFile != null)
-                .Where(i => importedTrackedDownload.FirstOrDefault(t => t.ImportResult != i) == null)
+                .Where(i => importedTrackedDownload.All(t => t.ImportResult != i))
                 .ToList();
 
             if (untrackedImports.Any())

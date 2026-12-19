@@ -127,6 +127,9 @@ namespace NzbDrone.Core.Test.MediaFiles.EpisodeImport.Manual
 
             Mocker.GetMock<IEventAggregator>()
                   .Verify(v => v.PublishEvent(It.Is<DownloadCompletedEvent>(e => e.TrackedDownload == currentTrackedDownload)), Times.Once());
+
+            Mocker.GetMock<IEventAggregator>()
+                  .Verify(v => v.PublishEvent(It.IsAny<UntrackedDownloadCompletedEvent>()), Times.Never());
         }
 
         [Test]
