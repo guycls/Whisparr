@@ -51,6 +51,15 @@ namespace NzbDrone.Core.Test.QueueTests
                 .With(v => v.RemoteEpisode = remoteEpisode)
                 .Build()
                 .ToList();
+
+            GivenSiteRipDetails(new SiteRipQueueDetails(false, Enumerable.Empty<int>(), new Dictionary<int, SiteRipEpisodeProgress>()));
+        }
+
+        private void GivenSiteRipDetails(SiteRipQueueDetails details)
+        {
+            Mocker.GetMock<ISiteRipProgressService>()
+                  .Setup(s => s.GetQueueDetails(It.IsAny<string>(), It.IsAny<SiteRipDownload>()))
+                  .Returns(details);
         }
 
         [Test]
@@ -67,6 +76,42 @@ namespace NzbDrone.Core.Test.QueueTests
             var distinct = queue.Select(v => v.Id).Distinct().ToArray();
 
             distinct.Should().HaveCount(3);
+        }
+
+        [Test]
+        public void should_load_siterip_details_once_per_download()
+        {
+            Subject.Handle(new TrackedDownloadRefreshedEvent(_trackedDownloads));
+
+            Subject.GetQueue().Should().HaveCount(3);
+
+            Mocker.GetMock<ISiteRipProgressService>()
+                  .Verify(s => s.GetQueueDetails(It.IsAny<string>(), It.IsAny<SiteRipDownload>()), Times.Once());
+        }
+
+        [Test]
+        public void should_use_siterip_title_and_progress_per_episode()
+        {
+            var episode = _trackedDownloads.First().RemoteEpisode.Episodes.First();
+
+            GivenSiteRipDetails(new SiteRipQueueDetails(true,
+                Enumerable.Empty<int>(),
+                new Dictionary<int, SiteRipEpisodeProgress>
+                {
+                    { episode.Id, new SiteRipEpisodeProgress { TotalSize = 1000, RemainingSize = 250 } }
+                }));
+
+            Subject.Handle(new TrackedDownloadRefreshedEvent(_trackedDownloads));
+
+            var queue = Subject.GetQueue();
+            var item = queue.Single(q => q.Episode.Id == episode.Id);
+
+            item.Title.Should().Be($"{episode.Title} [SiteRIP]");
+            item.Size.Should().Be(1000);
+            item.Sizeleft.Should().Be(250);
+
+            queue.Where(q => q.Episode.Id != episode.Id)
+                 .Should().OnlyContain(q => q.Size == _trackedDownloads.First().DownloadItem.TotalSize);
         }
 
         [Test]
@@ -149,7 +194,7 @@ namespace NzbDrone.Core.Test.QueueTests
                   });
 
             Mocker.GetMock<IEpisodeService>()
-                  .Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>()))
+                  .Setup(s => s.FindEpisodes(It.IsAny<IEnumerable<int>>()))
                   .Returns(dbEpisodes.ToList());
 
             Mocker.GetMock<ISeriesService>()
@@ -226,7 +271,7 @@ namespace NzbDrone.Core.Test.QueueTests
                   });
 
             Mocker.GetMock<IEpisodeService>()
-                  .Setup(s => s.GetEpisodes(It.IsAny<IEnumerable<int>>()))
+                  .Setup(s => s.FindEpisodes(It.IsAny<IEnumerable<int>>()))
                   .Returns(dbEpisodes.ToList());
 
             Mocker.GetMock<ISeriesService>()

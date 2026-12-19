@@ -739,10 +739,13 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
             return Proxy.GetTorrentFiles(hash.ToLower(), Settings);
         }
 
-        public string GetTorrentFileFullPath(string hash, string torrentFileName)
+        public OsPath GetTorrentSavePath(string hash)
         {
-            var properties = Proxy.GetTorrentProperties(hash.ToLower(), Settings);
-            var savePath = new OsPath(properties.SavePath);
+            return new OsPath(Proxy.GetTorrentProperties(hash.ToLower(), Settings).SavePath);
+        }
+
+        public string GetTorrentFileFullPath(OsPath savePath, string torrentFileName)
+        {
             var relativeFileName = torrentFileName;
 
             // qBittorrent returns `/` separators in file names even on Windows.

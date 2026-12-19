@@ -61,11 +61,14 @@ namespace NzbDrone.Core.Queue
 
         private IEnumerable<Queue> MapQueue(TrackedDownload trackedDownload)
         {
-            if (TryGetSiteRipPendingEpisodes(trackedDownload, out var episodes, out var series))
+            var siteRipDownload = _siteRipDownloadRepository.FindByDownloadId(trackedDownload.DownloadItem.DownloadId);
+            var siteRipDetails = _siteRipProgressService.GetQueueDetails(trackedDownload.DownloadItem.DownloadId, siteRipDownload);
+
+            if (TryGetSiteRipPendingEpisodes(trackedDownload, siteRipDownload, out var episodes, out var series))
             {
                 foreach (var episode in episodes)
                 {
-                    yield return MapQueueItem(trackedDownload, episode, series);
+                    yield return MapQueueItem(trackedDownload, siteRipDetails, episode, series);
                 }
 
                 yield break;
@@ -75,21 +78,19 @@ namespace NzbDrone.Core.Queue
             {
                 foreach (var episode in trackedDownload.RemoteEpisode.Episodes)
                 {
-                    yield return MapQueueItem(trackedDownload, episode);
+                    yield return MapQueueItem(trackedDownload, siteRipDetails, episode);
                 }
             }
             else
             {
-                yield return MapQueueItem(trackedDownload, null);
+                yield return MapQueueItem(trackedDownload, siteRipDetails, null);
             }
         }
 
-        private bool TryGetSiteRipPendingEpisodes(TrackedDownload trackedDownload, out List<Episode> episodes, out Series series)
+        private bool TryGetSiteRipPendingEpisodes(TrackedDownload trackedDownload, SiteRipDownload siteRipDownload, out List<Episode> episodes, out Series series)
         {
             episodes = null;
             series = null;
-
-            var siteRipDownload = _siteRipDownloadRepository.FindByDownloadId(trackedDownload.DownloadItem.DownloadId);
 
             if (siteRipDownload == null)
             {
@@ -110,7 +111,7 @@ namespace NzbDrone.Core.Queue
             return episodes.Any() && series != null;
         }
 
-        private Queue MapQueueItem(TrackedDownload trackedDownload, Episode episode, Series seriesOverride = null)
+        private Queue MapQueueItem(TrackedDownload trackedDownload, SiteRipQueueDetails siteRipDetails, Episode episode, Series seriesOverride = null)
         {
             var queue = new Queue
             {
@@ -118,7 +119,7 @@ namespace NzbDrone.Core.Queue
                 Episode = episode,
                 Languages = trackedDownload.RemoteEpisode?.Languages ?? new List<Language> { Language.Unknown },
                 Quality = trackedDownload.RemoteEpisode?.ParsedEpisodeInfo.Quality ?? new QualityModel(Quality.Unknown),
-                Title = _siteRipProgressService.FormatQueueTitle(episode, Parser.Parser.RemoveFileExtension(trackedDownload.DownloadItem.Title), trackedDownload.DownloadItem.DownloadId),
+                Title = siteRipDetails.FormatTitle(episode, Parser.Parser.RemoveFileExtension(trackedDownload.DownloadItem.Title)),
                 Size = trackedDownload.DownloadItem.TotalSize,
                 Sizeleft = trackedDownload.DownloadItem.RemainingSize,
                 Timeleft = trackedDownload.DownloadItem.RemainingTime,
@@ -139,11 +140,10 @@ namespace NzbDrone.Core.Queue
 
             queue.Id = HashConverter.GetHashInt31($"trackedDownload-{trackedDownload.DownloadClient}-{trackedDownload.DownloadItem.DownloadId}-ep{episode?.Id ?? 0}");
 
-            if (episode != null &&
-                _siteRipProgressService.TryGetEpisodeProgress(trackedDownload.DownloadItem.DownloadId, episode.Id, out var totalSize, out var remainingSize))
+            if (siteRipDetails.TryGetProgress(episode, out var progress))
             {
-                queue.Size = totalSize;
-                queue.Sizeleft = remainingSize;
+                queue.Size = progress.TotalSize;
+                queue.Sizeleft = progress.RemainingSize;
             }
 
             if (queue.Timeleft.HasValue)

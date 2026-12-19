@@ -112,7 +112,7 @@ namespace NzbDrone.Core.Test.SiteRipTests
         [Test]
         public void should_resolve_torrent_file_path_from_save_path()
         {
-            _qbit.GetTorrentFileFullPath(TorrentHash, TorrentFileName)
+            _qbit.GetTorrentFileFullPath(_qbit.GetTorrentSavePath(TorrentHash), TorrentFileName)
                  .Should().Be(_resolvedFilePath);
         }
 

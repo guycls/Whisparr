@@ -6,15 +6,13 @@ using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.Clients.QBittorrent;
 using NzbDrone.Core.History;
 using NzbDrone.Core.Parser.Model;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.SiteRip
 {
     public interface ISiteRipProgressService
     {
-        bool TryGetEpisodeProgress(string downloadId, int episodeId, out long totalSize, out long remainingSize);
         bool IsSiteRipDownload(string downloadId);
-        string FormatQueueTitle(Episode episode, string defaultTitle, string downloadId);
+        SiteRipQueueDetails GetQueueDetails(string downloadId, SiteRipDownload siteRipDownload);
     }
 
     public class SiteRipProgressService : ISiteRipProgressService
@@ -40,27 +38,21 @@ namespace NzbDrone.Core.SiteRip
             return _siteRipDownloadRepository.FindByDownloadId(downloadId) != null;
         }
 
-        public string FormatQueueTitle(Episode episode, string defaultTitle, string downloadId)
+        public SiteRipQueueDetails GetQueueDetails(string downloadId, SiteRipDownload siteRipDownload)
         {
-            if (episode == null)
+            if (siteRipDownload != null)
             {
-                return defaultTitle;
+                return new SiteRipQueueDetails(true, Enumerable.Empty<int>(), GetProgressByEpisodeId(downloadId, siteRipDownload));
             }
 
-            var history = GetGrabbedHistory(downloadId, episode.Id);
+            // The SiteRIP record may be missing, fall back to how the episodes were grabbed
+            var siteRipGrabbedEpisodeIds = FindHistoryByDownloadId(downloadId)
+                .Where(h => h.EventType == EpisodeHistoryEventType.Grabbed)
+                .GroupBy(h => h.EpisodeId)
+                .Where(g => IsSiteRipGrab(g.First()))
+                .Select(g => g.Key);
 
-            if (IsSiteRipGrab(history, downloadId))
-            {
-                return $"{episode.Title} [SiteRIP]";
-            }
-
-            return defaultTitle;
-        }
-
-        private EpisodeHistory GetGrabbedHistory(string downloadId, int episodeId)
-        {
-            return FindHistoryByDownloadId(downloadId)
-                .FirstOrDefault(h => h.EpisodeId == episodeId && h.EventType == EpisodeHistoryEventType.Grabbed);
+            return new SiteRipQueueDetails(false, siteRipGrabbedEpisodeIds, new Dictionary<int, SiteRipEpisodeProgress>());
         }
 
         private List<EpisodeHistory> FindHistoryByDownloadId(string downloadId)
@@ -84,40 +76,20 @@ namespace NzbDrone.Core.SiteRip
             return _historyService.FindByDownloadId(alternateId);
         }
 
-        private bool IsSiteRipGrab(EpisodeHistory history, string downloadId)
+        private static bool IsSiteRipGrab(EpisodeHistory history)
         {
-            if (history?.Data?.GetIsSiteRip() == true)
-            {
-                return true;
-            }
-
-            if (history?.Data?.GetValueOrDefault(HistoryDataKeys.ReleaseSource) == nameof(ReleaseSourceType.SiteRip))
-            {
-                return true;
-            }
-
-            return IsSiteRipDownload(downloadId);
+            return history.Data?.GetIsSiteRip() == true ||
+                   history.Data?.GetValueOrDefault(HistoryDataKeys.ReleaseSource) == nameof(ReleaseSourceType.SiteRip);
         }
 
-        public bool TryGetEpisodeProgress(string downloadId, int episodeId, out long totalSize, out long remainingSize)
+        private Dictionary<int, SiteRipEpisodeProgress> GetProgressByEpisodeId(string downloadId, SiteRipDownload siteRipDownload)
         {
-            totalSize = 0;
-            remainingSize = 0;
+            var progressByEpisodeId = new Dictionary<int, SiteRipEpisodeProgress>();
+            var siteRipFiles = _siteRipDownloadFileRepository.GetByDownloadId(siteRipDownload.Id);
 
-            var siteRipDownload = _siteRipDownloadRepository.FindByDownloadId(downloadId);
-
-            if (siteRipDownload == null)
+            if (siteRipFiles.Empty())
             {
-                return false;
-            }
-
-            var episodeFiles = _siteRipDownloadFileRepository.GetByDownloadId(siteRipDownload.Id)
-                .Where(f => f.EpisodeId == episodeId)
-                .ToList();
-
-            if (episodeFiles.Empty())
-            {
-                return false;
+                return progressByEpisodeId;
             }
 
             var qbit = _downloadClientFactory.GetAvailableProviders()
@@ -125,25 +97,35 @@ namespace NzbDrone.Core.SiteRip
 
             if (qbit == null)
             {
-                return false;
+                return progressByEpisodeId;
             }
 
-            var torrentFiles = qbit.GetTorrentFileList(downloadId);
+            var torrentFilesByIndex = qbit.GetTorrentFileList(downloadId).ToLookup(f => f.Index);
 
-            foreach (var episodeFile in episodeFiles)
+            foreach (var episodeFiles in siteRipFiles.GroupBy(f => f.EpisodeId))
             {
-                var torrentFile = torrentFiles.FirstOrDefault(f => f.Index == episodeFile.FileIndex);
+                var progress = new SiteRipEpisodeProgress();
 
-                if (torrentFile == null)
+                foreach (var episodeFile in episodeFiles)
                 {
-                    continue;
+                    var torrentFile = torrentFilesByIndex[episodeFile.FileIndex].FirstOrDefault();
+
+                    if (torrentFile == null)
+                    {
+                        continue;
+                    }
+
+                    progress.TotalSize += torrentFile.Size;
+                    progress.RemainingSize += (long)(torrentFile.Size * (1.0 - torrentFile.Progress));
                 }
 
-                totalSize += torrentFile.Size;
-                remainingSize += (long)(torrentFile.Size * (1.0 - torrentFile.Progress));
+                if (progress.TotalSize > 0)
+                {
+                    progressByEpisodeId.Add(episodeFiles.Key, progress);
+                }
             }
 
-            return totalSize > 0;
+            return progressByEpisodeId;
         }
     }
 }

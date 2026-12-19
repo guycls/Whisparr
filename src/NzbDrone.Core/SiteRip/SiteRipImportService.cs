@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NLog;
@@ -82,7 +83,6 @@ namespace NzbDrone.Core.SiteRip
                 return;
             }
 
-            var torrentFiles = qbit.GetTorrentFileList(trackedDownload.DownloadItem.DownloadId);
             var pendingFiles = _siteRipPendingFileService.GetPendingFiles(siteRipDownload.Id);
 
             if (pendingFiles.Empty())
@@ -90,6 +90,8 @@ namespace NzbDrone.Core.SiteRip
                 return;
             }
 
+            var torrentFiles = qbit.GetTorrentFileList(trackedDownload.DownloadItem.DownloadId);
+            var savePath = new Lazy<OsPath>(() => qbit.GetTorrentSavePath(trackedDownload.DownloadItem.DownloadId));
             var episodeGroups = pendingFiles.GroupBy(f => f.EpisodeId);
 
             foreach (var episodeGroup in episodeGroups)
@@ -137,7 +139,7 @@ namespace NzbDrone.Core.SiteRip
 
                 foreach (var torrentFile in torrentFiles.Where(f => episodeFileIndices.Contains(f.Index)))
                 {
-                    var filePath = qbit.GetTorrentFileFullPath(trackedDownload.DownloadItem.DownloadId, torrentFile.Name);
+                    var filePath = qbit.GetTorrentFileFullPath(savePath.Value, torrentFile.Name);
 
                     if (!_diskProvider.FileExists(filePath))
                     {
