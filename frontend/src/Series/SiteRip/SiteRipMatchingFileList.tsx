@@ -75,7 +75,7 @@ const matchFilterOptions = [
 interface SiteRipMatchingFileListProps {
   items: SiteRipFileListItem[];
   selections: Record<number, SiteRipSelection>;
-  episodes: Episode[];
+  episodeMap: Record<number, Episode>;
   episodeFiles: EpisodeFile[];
   filter: string;
   matchFilter: SiteRipFileMatchFilter;
@@ -94,7 +94,7 @@ function SiteRipMatchingFileList(props: SiteRipMatchingFileListProps) {
   const {
     items,
     selections,
-    episodes,
+    episodeMap,
     episodeFiles,
     filter,
     matchFilter,
@@ -108,13 +108,6 @@ function SiteRipMatchingFileList(props: SiteRipMatchingFileListProps) {
     onRowPress,
     onSelectionChange,
   } = props;
-
-  const episodeMap = useMemo(() => {
-    return episodes.reduce<Record<number, Episode>>((acc, episode) => {
-      acc[episode.id] = episode;
-      return acc;
-    }, {});
-  }, [episodes]);
 
   const { allSelected, allUnselected } = useMemo(() => {
     if (!items.length) {

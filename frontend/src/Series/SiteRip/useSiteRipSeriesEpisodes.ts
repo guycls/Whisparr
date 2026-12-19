@@ -1,85 +1,32 @@
-import { useMemo } from 'react';
-import { useSelector } from 'react-redux';
+import { useEffect, useMemo } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import AppState from 'App/State/AppState';
-import Episode from 'Episode/Episode';
+import { fetchSiteRipScenes } from 'Store/Actions/siteRipActions';
 
-interface SiteRipSeriesEpisodesResult {
-  episodes: Episode[];
-  isFullyLoaded: boolean;
-  isLoading: boolean;
-  usesUnifiedGrid: boolean;
-  loadedCount: number;
-  totalCount: number;
-  loadError: unknown;
-}
+export function useSiteRipSeriesEpisodes(seriesId: number) {
+  const dispatch = useDispatch();
+  const allEpisodes = useSelector((state: AppState) => state.episodes.items);
+  const scenes = useSelector((state: AppState) => state.siteRip.scenes);
 
-export function useSiteRipSeriesEpisodes(
-  seriesId: number
-): SiteRipSeriesEpisodesResult {
-  const episodes = useSelector((state: AppState) => state.episodes.items);
-  const unifiedGrid = useSelector(
-    (state: AppState) => state.seriesDetails.unifiedGrid
-  );
-  const activeSeriesId = useSelector(
-    (state: AppState) => state.seriesDetails.activeSeriesId
-  );
+  // The list and grid views of a site have all of its scenes loaded already
+  const loadedEpisodes = useMemo(() => {
+    return allEpisodes.filter((episode) => episode.seriesId === seriesId);
+  }, [allEpisodes, seriesId]);
 
-  return useMemo(() => {
-    const fromEpisodes = episodes.filter(
-      (episode) => episode.seriesId === seriesId
-    );
+  const hasLoadedEpisodes = loadedEpisodes.length > 0;
+  const shouldFetch = !hasLoadedEpisodes && scenes.seriesId !== seriesId;
 
-    if (fromEpisodes.length > 0) {
-      return {
-        episodes: fromEpisodes,
-        isFullyLoaded: true,
-        isLoading: false,
-        usesUnifiedGrid: false,
-        loadedCount: fromEpisodes.length,
-        totalCount: fromEpisodes.length,
-        loadError: null,
-      };
+  useEffect(() => {
+    if (shouldFetch) {
+      dispatch(fetchSiteRipScenes({ seriesId }));
     }
+  }, [dispatch, shouldFetch, seriesId]);
 
-    const usesUnifiedGrid = activeSeriesId === seriesId;
-
-    if (!usesUnifiedGrid) {
-      return {
-        episodes: [],
-        isFullyLoaded: false,
-        isLoading: false,
-        usesUnifiedGrid: false,
-        loadedCount: 0,
-        totalCount: 0,
-        loadError: null,
-      };
-    }
-
-    const { isPopulated, items, totalRecords, error: loadError } = unifiedGrid;
-    const isFullyLoaded =
-      isPopulated && (totalRecords === 0 || items.length >= totalRecords);
-    const isLoading = !isFullyLoaded && !loadError;
-
-    return {
-      episodes: isPopulated ? items : [],
-      isFullyLoaded,
-      isLoading,
-      usesUnifiedGrid: true,
-      loadedCount: items.length,
-      totalCount: totalRecords,
-      loadError,
-    };
-  }, [episodes, unifiedGrid, activeSeriesId, seriesId]);
-}
-
-export function useSiteRipEpisode(seriesId: number, episodeId?: number) {
-  const { episodes } = useSiteRipSeriesEpisodes(seriesId);
-
-  return useMemo(() => {
-    if (!episodeId) {
-      return undefined;
-    }
-
-    return episodes.find((episode) => episode.id === episodeId);
-  }, [episodes, episodeId]);
+  return {
+    episodes: hasLoadedEpisodes ? loadedEpisodes : scenes.items,
+    isLoading: !hasLoadedEpisodes && !scenes.isPopulated && !scenes.error,
+    loadedCount: scenes.loadedCount,
+    totalCount: scenes.totalCount,
+    loadError: hasLoadedEpisodes ? null : scenes.error,
+  };
 }

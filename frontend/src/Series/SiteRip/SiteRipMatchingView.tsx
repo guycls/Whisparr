@@ -13,10 +13,6 @@ import {
 } from 'Helpers/Props/sortDirections';
 import { fetchEpisodeFiles } from 'Store/Actions/episodeFileActions';
 import {
-  fetchMoreSeriesDetailsUnifiedGrid,
-  fetchSeriesDetailsUnifiedGrid,
-} from 'Store/Actions/seriesDetailsActions';
-import {
   setSiteRipEpisode,
   setSiteRipSelection,
   startSiteRipMatching,
@@ -71,16 +67,11 @@ function SiteRipMatchingView(props: SiteRipMatchingViewProps) {
 
   const {
     episodes: seriesEpisodes,
-    isFullyLoaded: isSeriesEpisodesFullyLoaded,
-    isLoading: isSeriesEpisodesLoading,
-    usesUnifiedGrid,
+    isLoading: isScenesLoading,
     loadedCount: seriesEpisodesLoadedCount,
     totalCount: seriesEpisodesTotalCount,
     loadError: seriesEpisodesLoadError,
   } = useSiteRipSeriesEpisodes(seriesId);
-  const unifiedGrid = useSelector(
-    (state: AppState) => state.seriesDetails.unifiedGrid
-  );
   const episodeFiles = useSelector(
     (state: AppState) => state.episodeFiles.items
   );
@@ -96,35 +87,6 @@ function SiteRipMatchingView(props: SiteRipMatchingViewProps) {
       return acc;
     }, {});
   }, [seriesEpisodes]);
-
-  useEffect(() => {
-    if (
-      !usesUnifiedGrid ||
-      isSeriesEpisodesFullyLoaded ||
-      seriesEpisodesLoadError
-    ) {
-      return;
-    }
-
-    if (!unifiedGrid.isPopulated && !unifiedGrid.isFetching) {
-      dispatch(fetchSeriesDetailsUnifiedGrid({ seriesId }));
-      return;
-    }
-
-    if (!unifiedGrid.isFetching) {
-      dispatch(fetchMoreSeriesDetailsUnifiedGrid({ seriesId }));
-    }
-  }, [
-    dispatch,
-    usesUnifiedGrid,
-    isSeriesEpisodesFullyLoaded,
-    seriesEpisodesLoadError,
-    seriesId,
-    unifiedGrid.isPopulated,
-    unifiedGrid.isFetching,
-    unifiedGrid.items.length,
-    unifiedGrid.page,
-  ]);
 
   useEffect(() => {
     if (!isEpisodeFilesPopulated) {
@@ -316,7 +278,6 @@ function SiteRipMatchingView(props: SiteRipMatchingViewProps) {
       ? matchError
       : getErrorMessage(matchError as never);
   const isMatchLoading = isMatching || isFilesFetching || !!matchId;
-  const isScenesLoading = usesUnifiedGrid && isSeriesEpisodesLoading;
   const isLoading = isMatchLoading || isScenesLoading;
   const showMatchProgressBar = matchPhase === 'matching' && matchTotalFiles > 0;
   const showScenesProgressBar = isScenesLoading && seriesEpisodesTotalCount > 0;
@@ -457,7 +418,7 @@ function SiteRipMatchingView(props: SiteRipMatchingViewProps) {
           <SiteRipMatchingFileList
             items={filteredAndSortedItems}
             selections={selections}
-            episodes={seriesEpisodes}
+            episodeMap={episodeMap}
             episodeFiles={episodeFiles}
             filter={filter}
             matchFilter={matchFilter}
@@ -495,6 +456,7 @@ function SiteRipMatchingView(props: SiteRipMatchingViewProps) {
           >
             <SiteRipScenePicker
               seriesId={seriesId}
+              episodes={seriesEpisodes}
               activeFileIndex={activeFileIndex}
               selectedEpisodeId={activeEpisodeId}
               episodeFilterYear={episodeFilterYear}
@@ -508,7 +470,9 @@ function SiteRipMatchingView(props: SiteRipMatchingViewProps) {
 
             <SiteRipSceneDetails
               seriesId={seriesId}
-              episodeId={activeEpisodeId}
+              episode={
+                activeEpisodeId ? episodeMap[activeEpisodeId] : undefined
+              }
             />
           </Box>
         </Box>

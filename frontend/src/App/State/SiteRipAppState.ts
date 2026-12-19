@@ -1,3 +1,5 @@
+import Episode from 'Episode/Episode';
+
 export interface SiteRipMatch {
   fileIndices: number[];
   filePaths: string[];
@@ -31,6 +33,15 @@ export interface SiteRipRelease {
   infoUrl?: string;
 }
 
+export interface SiteRipScenes {
+  seriesId: number | null;
+  isPopulated: boolean;
+  error: object | null;
+  items: Episode[];
+  loadedCount: number;
+  totalCount: number;
+}
+
 export default interface SiteRipAppState {
   isFetching: boolean;
   isPopulated: boolean;
@@ -55,6 +66,7 @@ export default interface SiteRipAppState {
   matchCompletedFiles: number;
   matchTotalFiles: number;
   selections: Record<number, SiteRipSelection>;
+  scenes: SiteRipScenes;
   isGrabbing: boolean;
   isGrabbed: boolean;
   grabError: string | null;

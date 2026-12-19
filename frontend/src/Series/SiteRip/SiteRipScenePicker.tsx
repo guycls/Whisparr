@@ -12,7 +12,9 @@ import Episode from 'Episode/Episode';
 import { scrollDirections } from 'Helpers/Props';
 import useSeries from 'Series/useSeries';
 import translate from 'Utilities/String/translate';
-import { useSiteRipSeriesEpisodes } from './useSiteRipSeriesEpisodes';
+
+// Sites can have more scenes than the browser can show at once
+const MAX_VISIBLE_SCENES = 200;
 
 const episodeColumns = [
   {
@@ -42,6 +44,7 @@ function formatPerformers(actors: Episode['actors']) {
 
 interface SiteRipScenePickerProps {
   seriesId: number;
+  episodes: Episode[];
   activeFileIndex: number | null;
   selectedEpisodeId?: number;
   episodeFilterYear: string;
@@ -56,6 +59,7 @@ interface SiteRipScenePickerProps {
 function SiteRipScenePicker(props: SiteRipScenePickerProps) {
   const {
     seriesId,
+    episodes: seriesEpisodes,
     activeFileIndex,
     selectedEpisodeId,
     episodeFilterYear,
@@ -67,7 +71,6 @@ function SiteRipScenePicker(props: SiteRipScenePickerProps) {
     onEpisodeSelect,
   } = props;
 
-  const { episodes: seriesEpisodes } = useSiteRipSeriesEpisodes(seriesId);
   const series = useSeries(seriesId);
 
   const yearOptions = useMemo(() => {
@@ -208,7 +211,7 @@ function SiteRipScenePicker(props: SiteRipScenePickerProps) {
         <Scroller scrollDirection={scrollDirections.VERTICAL}>
           <Table columns={episodeColumns}>
             <TableBody>
-              {filteredEpisodes.map((episode) => {
+              {filteredEpisodes.slice(0, MAX_VISIBLE_SCENES).map((episode) => {
                 const performers = formatPerformers(episode.actors);
                 const isSelected = selectedEpisodeId === episode.id;
 
@@ -232,6 +235,18 @@ function SiteRipScenePicker(props: SiteRipScenePickerProps) {
           </Table>
         </Scroller>
       </Box>
+
+      {filteredEpisodes.length > MAX_VISIBLE_SCENES ? (
+        <Typography
+          variant="caption"
+          sx={{ color: 'text.secondary', mt: '6px' }}
+        >
+          {translate('SiteRipScenesLimited', {
+            count: MAX_VISIBLE_SCENES,
+            total: filteredEpisodes.length,
+          })}
+        </Typography>
+      ) : null}
     </Box>
   );
 }

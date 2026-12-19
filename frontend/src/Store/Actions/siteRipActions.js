@@ -1,3 +1,4 @@
+import _ from 'lodash';
 import { createAction } from 'redux-actions';
 import { batchActions } from 'redux-batched-actions';
 import { sortDirections } from 'Helpers/Props';
@@ -14,9 +15,12 @@ import createSetClientSideCollectionSortReducer from './Creators/Reducers/create
 
 export const section = 'siteRip';
 
+const SCENES_PAGE_SIZE = 5000;
+
 let abortCurrentRequest = null;
 let matchProgressPollTimeout = null;
 let matchProgressPollCancelled = false;
+let scenesRequestId = 0;
 
 const searchProgress = createSearchProgressPoller({
   section,
@@ -206,6 +210,14 @@ export const defaultState = {
   matchCompletedFiles: 0,
   matchTotalFiles: 0,
   selections: {},
+  scenes: {
+    seriesId: null,
+    isPopulated: false,
+    error: null,
+    items: [],
+    loadedCount: 0,
+    totalCount: 0
+  },
   isGrabbing: false,
   isGrabbed: false,
   grabError: null
@@ -219,6 +231,7 @@ export const CANCEL_FETCH_SITE_RIP_RELEASES = 'siteRip/cancelFetchSiteRipRelease
 export const CLEAR_SITE_RIP = 'siteRip/clearSiteRip';
 export const SET_SITE_RIP_VIEW = 'siteRip/setSiteRipView';
 export const SET_SITE_RIP_RELEASE = 'siteRip/setSiteRipRelease';
+export const FETCH_SITE_RIP_SCENES = 'siteRip/fetchSiteRipScenes';
 export const START_SITE_RIP_MATCHING = 'siteRip/startSiteRipMatching';
 export const SET_SITE_RIP_SELECTION = 'siteRip/setSiteRipSelection';
 export const SET_SITE_RIP_EPISODE = 'siteRip/setSiteRipEpisode';
@@ -233,6 +246,7 @@ export const cancelFetchSiteRipReleases = createThunk(CANCEL_FETCH_SITE_RIP_RELE
 export const clearSiteRip = createThunk(CLEAR_SITE_RIP);
 export const setSiteRipView = createAction(SET_SITE_RIP_VIEW);
 export const setSiteRipRelease = createAction(SET_SITE_RIP_RELEASE);
+export const fetchSiteRipScenes = createThunk(FETCH_SITE_RIP_SCENES);
 export const startSiteRipMatching = createThunk(START_SITE_RIP_MATCHING);
 export const setSiteRipSelection = createAction(SET_SITE_RIP_SELECTION);
 export const setSiteRipEpisode = createAction(SET_SITE_RIP_EPISODE);
@@ -305,10 +319,84 @@ export const actionHandlers = handleThunks({
   [CLEAR_SITE_RIP]: function(getState, payload, dispatch) {
     stopMatchProgressPolling(dispatch);
 
+    // Ignore scenes that are still loading
+    scenesRequestId += 1;
+
     dispatch(set({
       section,
       ...defaultState
     }));
+  },
+
+  [FETCH_SITE_RIP_SCENES]: function(getState, payload, dispatch) {
+    const { seriesId } = payload;
+    const scenesSection = 'siteRip.scenes';
+    let items = [];
+
+    scenesRequestId += 1;
+    const requestId = scenesRequestId;
+
+    dispatch(set({
+      section: scenesSection,
+      ...defaultState.scenes,
+      seriesId
+    }));
+
+    const fetchPage = (page) => {
+      const { request } = createAjaxRequest({
+        url: '/episode/paged',
+        data: {
+          seriesId,
+          page,
+          pageSize: SCENES_PAGE_SIZE,
+          sortKey: 'episodes.releaseDate',
+          sortDirection: sortDirections.DESCENDING
+        }
+      });
+
+      request.done(({ records, totalRecords }) => {
+        if (requestId !== scenesRequestId) {
+          return;
+        }
+
+        items = items.concat(records);
+
+        if (records.length && page * SCENES_PAGE_SIZE < totalRecords) {
+          dispatch(set({
+            section: scenesSection,
+            loadedCount: items.length,
+            totalCount: totalRecords
+          }));
+
+          fetchPage(page + 1);
+          return;
+        }
+
+        // A scene added while loading moves others to the next page
+        items = _.uniqBy(items, 'id');
+
+        dispatch(set({
+          section: scenesSection,
+          isPopulated: true,
+          items,
+          loadedCount: items.length,
+          totalCount: items.length
+        }));
+      });
+
+      request.fail((xhr) => {
+        if (requestId !== scenesRequestId) {
+          return;
+        }
+
+        dispatch(set({
+          section: scenesSection,
+          error: xhr
+        }));
+      });
+    };
+
+    fetchPage(1);
   },
 
   [START_SITE_RIP_MATCHING]: function(getState, payload, dispatch) {

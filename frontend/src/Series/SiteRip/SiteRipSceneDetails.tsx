@@ -1,21 +1,53 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import Episode from 'Episode/Episode';
 import EpisodeSceneDetails from 'Episode/EpisodeSceneDetails';
-import { useSiteRipEpisode } from './useSiteRipSeriesEpisodes';
+import createAjaxRequest from 'Utilities/createAjaxRequest';
 
 interface SiteRipSceneDetailsProps {
   seriesId: number;
-  episodeId?: number;
+  episode?: Episode;
 }
 
 function SiteRipSceneDetails(props: SiteRipSceneDetailsProps) {
-  const { seriesId, episodeId } = props;
-  const episode = useSiteRipEpisode(seriesId, episodeId);
+  const { seriesId, episode } = props;
+  const [images, setImages] = useState<Episode['images']>();
+
+  const episodeId = episode?.id;
+  const needsImages = !!episode && !episode.images;
+
+  // Images are left out when the scenes of a site are loaded in bulk
+  useEffect(() => {
+    setImages(undefined);
+
+    if (!needsImages) {
+      return undefined;
+    }
+
+    const { request, abortRequest } = createAjaxRequest({
+      url: `/episode/${episodeId}`,
+    });
+
+    let isCurrent = true;
+
+    request.done((data: Episode) => {
+      if (isCurrent) {
+        setImages(data.images);
+      }
+    });
+
+    return () => {
+      isCurrent = false;
+      abortRequest();
+    };
+  }, [episodeId, needsImages]);
 
   return (
     <EpisodeSceneDetails
       seriesId={seriesId}
       episodeId={episodeId}
-      episode={episode}
+      episode={
+        episode && needsImages ? { ...episode, images: images ?? [] } : episode
+      }
       className="site-rip-scene-details-root"
       scrollerClassName="site-rip-scene-details-scroller"
     />

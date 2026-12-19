@@ -89,9 +89,17 @@ namespace Whisparr.Api.V3.Episodes
                 RuntimeMaxMinutes = request.RuntimeMaxMinutes
             };
 
+            NzbDrone.Core.Tv.Series series = null;
+
             return pagingSpec.ApplyToPage(
                 spec => _episodeService.GetEpisodesPaged(spec, request.SeriesId, filter),
-                episode => MapToResource(episode, false, true, request.IncludeImages));
+                episode =>
+                {
+                    // Every row belongs to the same site, so it is only looked up once
+                    episode.Series ??= series ??= _seriesService.GetSeries(episode.SeriesId);
+
+                    return MapToResource(episode, false, true, request.IncludeImages);
+                });
         }
 
         [HttpGet("order")]
