@@ -62,7 +62,6 @@ namespace NzbDrone.Core.Indexers
             CommandCancellation.ThrowIfCancelled();
 
             var processed = Sync().GetAwaiter().GetResult();
-            var grabbedOrPending = processed.Grabbed.Concat(processed.Pending).ToList();
 
             _eventAggregator.PublishEvent(new RssSyncCompleteEvent(processed));
         }

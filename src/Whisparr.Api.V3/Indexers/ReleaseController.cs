@@ -244,7 +244,7 @@ namespace Whisparr.Api.V3.Indexers
 
         private async Task<List<ReleaseResource>> GetRss()
         {
-            var reports = await _rssFetcherAndParser.Fetch();
+            var reports = await _rssFetcherAndParser.FetchCached();
             var decisions = _downloadDecisionMaker.GetRssDecision(reports);
             var prioritizedDecisions = _prioritizeDownloadDecision.PrioritizeDecisions(decisions);
 
