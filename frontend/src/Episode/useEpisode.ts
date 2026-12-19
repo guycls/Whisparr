@@ -1,6 +1,7 @@
 import { useSelector } from 'react-redux';
 import { createSelector } from 'reselect';
 import AppState from 'App/State/AppState';
+import Episode from 'Episode/Episode';
 
 export type EpisodeEntities =
   | 'calendar'
@@ -46,25 +47,19 @@ function createWantedMissingEpisodeSelector(episodeId?: number) {
   );
 }
 
+export function findUnifiedGridEpisode(
+  windowPages: Record<number, Episode[]> | undefined,
+  episodeId?: number
+) {
+  return Object.values(windowPages || {})
+    .flat()
+    .find(({ id }) => id === episodeId);
+}
+
 function createUnifiedGridEpisodeSelector(episodeId?: number) {
   return createSelector(
     (state: AppState) => state.seriesDetails.unifiedGrid.windowPages,
-    (state: AppState) => state.seriesDetails.unifiedGrid.items,
-    (windowPages, episodes) => {
-      const pages = windowPages || {};
-
-      for (const page of Object.keys(pages)) {
-        const match = pages[Number(page)]?.find(
-          (episode) => episode.id === episodeId
-        );
-
-        if (match) {
-          return match;
-        }
-      }
-
-      return episodes.find(({ id }) => id === episodeId);
-    }
+    (windowPages) => findUnifiedGridEpisode(windowPages, episodeId)
   );
 }
 

@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
 import { createSelector } from 'reselect';
+import { findUnifiedGridEpisode } from 'Episode/useEpisode';
 import * as releaseActions from 'Store/Actions/releaseActions';
 import { fetchGeneralSettings, fetchMediaManagementSettings } from 'Store/Actions/settingsActions';
 import createClientSideCollectionSelector from 'Store/Selectors/createClientSideCollectionSelector';
@@ -28,7 +29,7 @@ function createMapStateToProps(appState, { type, searchPayload }) {
     createUISettingsSelector(),
     (state) => state.releases.searchTerm,
     (state) => state.episodes.items,
-    (state) => state.seriesDetails.unifiedGrid.items,
+    (state) => state.seriesDetails.unifiedGrid.windowPages,
     (state) => state.series.itemMap,
     (state) => state.series.items,
     (state) => state.settings.mediaManagement.isPopulated,
@@ -43,7 +44,7 @@ function createMapStateToProps(appState, { type, searchPayload }) {
       uiSettings,
       searchTerm,
       episodes,
-      unifiedGridEpisodes,
+      unifiedGridPages,
       itemMap,
       allSeries,
       isMediaManagementPopulated,
@@ -55,7 +56,7 @@ function createMapStateToProps(appState, { type, searchPayload }) {
     ) => {
       const episode = searchPayload?.episodeId != null ?
         episodes.find((item) => item.id === searchPayload.episodeId) ??
-        unifiedGridEpisodes.find((item) => item.id === searchPayload.episodeId) :
+        findUnifiedGridEpisode(unifiedGridPages, searchPayload.episodeId) :
         undefined;
 
       const series = searchPayload?.seriesId != null ?
