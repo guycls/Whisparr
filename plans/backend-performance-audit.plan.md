@@ -20,11 +20,8 @@ todos:
   - id: p2-mediacover
     content: "P2: Cache-Control headers for media covers (R14)"
     status: pending
-  - id: p1-unsupported-options
-    content: "P1 FE: Remove the monitor and season folder options the backend does not support (R33)"
-    status: pending
-  - id: p2-label-tooltips
-    content: "P2 FE: Show tooltips on labels again (R34)"
+  - id: p2-double-scene-order
+    content: "P2 FE: Load the scene order once when the saved sort is not the default (R35)"
     status: pending
   - id: p2-rss-async
     content: "P2: Make RssSyncService async (R16)"
@@ -58,9 +55,8 @@ This file lists open work only. When an item is finished, delete it here and in 
 
 ## Suggested order
 
-1. **Unsupported options:** R33, after Q5 is answered.
-2. **RSS snapshot:** R5.
-3. **P2 items.** These come from reading the code; profile before spending much time on them.
+1. **RSS snapshot:** R5.
+2. **P2 items.** These come from reading the code; profile before spending much time on them.
 
 ---
 
@@ -73,6 +69,7 @@ This file lists open work only. When an item is finished, delete it here and in 
 | D6 | Drop "index quality columns" (was R9) | The filter now matches quality IDs with `LIKE`, which a plain index does not help | 2026-12-19 |
 | D7 | Test performance against about 60 sites and 190,000 scenes, with one site of 130,000 scenes (was Q3) | Size of a real library | 2026-12-19 |
 | D8 | Keep the per-file delete events when a whole site is deleted (from R28) | A connection such as Stash can listen for file deletions without listening for site deletions | 2026-12-19 |
+| D9 | Remove the monitor options `recent`, `pilot`, `monitorSpecials` and `unmonitorSpecials` and the season folder setting (from R33) | Decided by the maintainer; none of them ever worked | 2026-12-19 |
 
 ---
 
@@ -81,7 +78,6 @@ This file lists open work only. When an item is finished, delete it here and in 
 | ID | Question | Blocks |
 |----|----------|--------|
 | Q4 | Is a profiler (dotTrace, MiniProfiler) available in dev? | P2 priorities |
-| Q5 | Can the four monitor options and the season folder setting that never worked be removed? | R33 |
 
 ---
 
@@ -100,3 +96,4 @@ This file lists open work only. When an item is finished, delete it here and in 
 | 2026-12-19 | Clickable table rows and cells are real table rows and cells again instead of buttons, so they line up with their columns (R30). Checked in the SiteRip matching window, the log table and manual import. Found R31. |
 | 2026-12-19 | The recent folder list has column headers, and SiteRip matching says "Select a scene" instead of showing the raw key (R31). Found R32. |
 | 2026-12-19 | Fixed the labels that showed a raw key (R32): most had a text under another key, the others were added. Kometa image settings have readable labels, and the major update dialog links to whisparr.com. Four keys belong to options that do not work, see R33. Found R34. |
+| 2026-12-19 | Removed the four monitor options and the season folder setting and column, which the backend never supported (R33). Label tooltips show again (R34). Found R35: the fix for R24 covers only the default sort. |
