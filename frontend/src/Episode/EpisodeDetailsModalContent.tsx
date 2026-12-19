@@ -211,7 +211,7 @@ function EpisodeDetailsModalContent(props: EpisodeDetailsModalContentProps) {
   let monitorTitle = translate('ToggleUnmonitoredToMonitored');
 
   if (!seriesMonitored) {
-    monitorTitle = translate('ToggleMonitoredSeriesUnmonitored');
+    monitorTitle = translate('ToggleMonitoredSiteUnmonitored');
   } else if (monitored) {
     monitorTitle = translate('ToggleMonitoredToUnmonitored');
   }

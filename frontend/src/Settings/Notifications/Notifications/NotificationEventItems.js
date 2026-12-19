@@ -120,7 +120,7 @@ function NotificationEventItems(props) {
             <FormInputGroup
               type={inputTypes.CHECK}
               name="onSeriesAdd"
-              helpText={translate('OnSeriesAdd')}
+              helpText={translate('OnSiteAdd')}
               isDisabled={!supportsOnSeriesAdd.value}
               {...onSeriesAdd}
               onChange={onInputChange}

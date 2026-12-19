@@ -790,7 +790,7 @@ class SeriesDetails extends Component {
                       {
                         !!tvdbId && (
                           <Label
-                            title={translate('TPDB ID')}
+                            title={translate('TpdbId')}
                             size={sizes.LARGE}
                           >
                             <Icon

@@ -92,7 +92,7 @@ function HistoryDetails(props: HistoryDetailsProps) {
 
         {seriesMatchType ? (
           <DescriptionListItem
-            title={translate('SeriesMatchType')}
+            title={translate('SiteMatchType')}
             data={seriesMatchType}
           />
         ) : null}

@@ -30,7 +30,7 @@ const COLUMNS = [
   },
   {
     name: 'tvdbId',
-    label: () => translate('TvdbId'),
+    label: () => translate('TpdbId'),
     isVisible: true,
     isSortable: true,
   },

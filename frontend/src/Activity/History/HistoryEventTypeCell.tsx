@@ -45,7 +45,7 @@ export function getIconKind(eventType: HistoryEventType) {
 export function getTooltip(eventType: HistoryEventType, data: HistoryData) {
   switch (eventType) {
     case 'grabbed':
-      return translate('EpisodeGrabbedTooltip', {
+      return translate('GrabbedHistoryTooltip', {
         indexer: (data as GrabbedHistoryData).indexer,
         downloadClient: (data as GrabbedHistoryData).downloadClient,
       });

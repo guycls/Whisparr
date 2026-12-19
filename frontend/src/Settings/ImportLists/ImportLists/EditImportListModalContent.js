@@ -176,7 +176,7 @@ function EditImportListModalContent(props) {
                         name={icons.INFO}
                       />
                     }
-                    title={translate('ListMonitoringOptions')}
+                    title={translate('MonitoringOptions')}
                     body={<ImportListMonitoringOptionsPopoverContent />}
                     position={tooltipPositions.RIGHT}
                   />

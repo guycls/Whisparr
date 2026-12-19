@@ -193,7 +193,7 @@ class GeneralSettings extends Component {
         <ConfirmModal
           isOpen={this.state.isRestartRequiredModalOpen}
           kind={kinds.DANGER}
-          title={translate('RestartSonarr')}
+          title={translate('RestartWhisparr')}
           message={`${translate('RestartRequiredToApplyChanges')} ${isWindowsService ? translate('RestartRequiredWindowsService') : ''}`}
           cancelLabel={translate('RestartLater')}
           confirmLabel={translate('RestartNow')}

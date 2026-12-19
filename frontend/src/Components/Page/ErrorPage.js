@@ -24,7 +24,7 @@ function ErrorPage(props) {
   } else if (translationsError) {
     errorMessage = getErrorMessage(translationsError, translate('FailedToLoadTranslationsFromApi'));
   } else if (seriesError) {
-    errorMessage = getErrorMessage(seriesError, translate('FailedToLoadSitesFromApi'));
+    errorMessage = getErrorMessage(seriesError, translate('FailedToLoadSeriesFromApi'));
   } else if (customFiltersError) {
     errorMessage = getErrorMessage(customFiltersError, translate('FailedToLoadCustomFiltersFromApi'));
   } else if (tagsError) {

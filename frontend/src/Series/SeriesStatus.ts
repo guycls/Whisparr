@@ -6,7 +6,7 @@ export function getSeriesStatusDetails(status: SeriesStatus) {
   let statusDetails = {
     icon: icons.SERIES_CONTINUING,
     title: translate('Continuing'),
-    message: translate('ContinuingSiteDescription'),
+    message: translate('ContinuingSeriesDescription'),
   };
 
   if (status === 'deleted') {
@@ -19,7 +19,7 @@ export function getSeriesStatusDetails(status: SeriesStatus) {
     statusDetails = {
       icon: icons.SERIES_ENDED,
       title: translate('Ended'),
-      message: translate('EndedSiteDescription'),
+      message: translate('EndedSeriesDescription'),
     };
   } else if (status === 'upcoming') {
     statusDetails = {

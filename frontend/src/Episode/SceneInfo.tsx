@@ -11,9 +11,7 @@ interface SceneInfoProps {
   episodeNumber?: number;
   sceneSeasonNumber?: number;
   sceneEpisodeNumber?: number;
-  sceneAbsoluteEpisodeNumber?: number;
   alternateTitles: AlternateTitle[];
-  seriesType?: string;
 }
 
 function SceneInfo(props: SceneInfoProps) {
@@ -22,9 +20,7 @@ function SceneInfo(props: SceneInfoProps) {
     episodeNumber,
     sceneSeasonNumber,
     sceneEpisodeNumber,
-    sceneAbsoluteEpisodeNumber,
     alternateTitles,
-    seriesType,
   } = props;
 
   const groupedAlternateTitles = useMemo(() => {
@@ -132,13 +128,6 @@ function SceneInfo(props: SceneInfoProps) {
           data={sceneEpisodeNumber}
         />
       )}
-
-      {seriesType === 'anime' && sceneAbsoluteEpisodeNumber !== undefined ? (
-        <DescriptionListItem
-          title={translate('Absolute')}
-          data={sceneAbsoluteEpisodeNumber}
-        />
-      ) : null}
 
       {alternateTitles.length ? (
         <DescriptionListItem

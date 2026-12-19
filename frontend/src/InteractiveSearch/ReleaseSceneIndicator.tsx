@@ -226,7 +226,7 @@ function ReleaseSceneIndicator(props: ReleaseSceneIndicatorProps) {
 
       {releaseNumber !== undefined && (
         <DescriptionListItem
-          title={translate('TheTvdb')}
+          title={translate('Tpdb')}
           data={mappedNumber ?? 'unknown'}
         />
       )}

@@ -1202,7 +1202,7 @@
     "SearchForQuery": "Rechercher {requête}",
     "QuickSearch": "Recherche rapide",
     "TableColumnsHelpText": "Choisissez quelles colonnes sont visibles et dans quel ordre elles apparaissent",
-    "ToggleMonitoredSiteUnmonitored ": "Impossible de basculer entre l'état surveillé lorsque la série n'est pas surveillée",
+    "ToggleMonitoredSiteUnmonitored": "Impossible de basculer entre l'état surveillé lorsque la série n'est pas surveillée",
     "TotalRecords": "Enregistrements totaux : {totalRecords}",
     "VersionNumber": "Version {version}",
     "ReleaseRejected": "Libération rejetée",

@@ -160,7 +160,7 @@ class AddNewSeries extends Component {
             !isFetching && !!error ?
               <Box sx={{ mt: '30px', textAlign: 'center', fontWeight: 300, fontSize: 16 }}>
                 <Typography sx={{ mb: '10px', fontSize: 24, fontWeight: 300 }}>
-                  {translate('AddNewSeriesError')}
+                  {translate('AddNewSiteError')}
                 </Typography>
                 <div>{getErrorMessage(error)}</div>
               </Box> : null
@@ -202,7 +202,7 @@ class AddNewSeries extends Component {
               null :
               <Box sx={{ mt: '30px', textAlign: 'center', fontWeight: 300, fontSize: 16 }}>
                 <Typography sx={{ mb: '10px', fontSize: 24, fontWeight: 300 }}>
-                  {translate('AddNewSeriesHelpText')}
+                  {translate('AddNewSiteHelpText')}
                 </Typography>
                 <div>{translate('SearchByTpdbId')}</div>
               </Box>

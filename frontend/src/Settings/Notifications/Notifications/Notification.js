@@ -180,7 +180,7 @@ class Notification extends Component {
         {
           supportsOnSeriesAdd && onSeriesAdd ?
             <Label kind={kinds.SUCCESS}>
-              {translate('OnSeriesAdd')}
+              {translate('OnSiteAdd')}
             </Label> :
             null
         }

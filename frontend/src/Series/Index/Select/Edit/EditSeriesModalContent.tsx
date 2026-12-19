@@ -297,7 +297,7 @@ function EditSeriesModalContent(props: EditSeriesModalContentProps) {
         </FormGroup>
 
         <FormGroup>
-          <FormLabel>{translate('Season Folder')}</FormLabel>
+          <FormLabel>{translate('SeasonFolder')}</FormLabel>
 
           <FormInputGroup
             type={inputTypes.SELECT}

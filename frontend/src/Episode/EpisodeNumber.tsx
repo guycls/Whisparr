@@ -41,11 +41,9 @@ function EpisodeNumber(props: EpisodeNumberProps) {
     absoluteEpisodeNumber,
     sceneSeasonNumber,
     sceneEpisodeNumber,
-    sceneAbsoluteEpisodeNumber,
     useSceneNumbering = false,
     unverifiedSceneNumbering = false,
     alternateTitles: seriesAlternateTitles = [],
-    seriesType,
     showSeasonNumber = false,
   } = props;
 
@@ -109,9 +107,7 @@ function EpisodeNumber(props: EpisodeNumberProps) {
               episodeNumber={episodeNumber}
               sceneSeasonNumber={sceneSeasonNumber}
               sceneEpisodeNumber={sceneEpisodeNumber}
-              sceneAbsoluteEpisodeNumber={sceneAbsoluteEpisodeNumber}
               alternateTitles={alternateTitles}
-              seriesType={seriesType}
             />
           }
           position={tooltipPositions.RIGHT}

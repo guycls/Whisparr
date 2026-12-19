@@ -109,7 +109,7 @@ const links = [
 
   {
     iconName: icons.SERIES_CONTINUING,
-    title: () => translate('JAV'),
+    title: () => translate('Jav'),
     to: '/jav',
     children: [
       {

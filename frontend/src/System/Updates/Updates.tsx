@@ -84,7 +84,7 @@ function Updates() {
   const hasUpdates = isPopulated && !hasError && items.length > 0;
   const noUpdates = isPopulated && !hasError && !items.length;
 
-  const externalUpdaterPrefix = translate('UpdateSonarrDirectlyLoadError');
+  const externalUpdaterPrefix = translate('UpdateWhisparrDirectlyLoadError');
   const externalUpdaterMessages: Partial<Record<UpdateMechanism, string>> = {
     external: translate('ExternalUpdater'),
     apt: translate('AptUpdater'),
@@ -310,8 +310,8 @@ function Updates() {
               <div>
                 <InlineMarkdown
                   data={translate('InstallMajorVersionUpdateMessageLink', {
-                    domain: 'sonarr.tv',
-                    url: 'https://sonarr.tv/#downloads',
+                    domain: 'whisparr.com',
+                    url: 'https://whisparr.com/#downloads',
                   })}
                 />
               </div>

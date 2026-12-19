@@ -45,7 +45,7 @@ function HealthItemLink(props: HealthItemLinkProps) {
       return (
         <IconButton
           name={icons.SERIES_CONTINUING}
-          title={translate('SeriesEditor')}
+          title={translate('SiteEditor')}
           to="/serieseditor"
         />
       );

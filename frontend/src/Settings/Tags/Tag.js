@@ -106,7 +106,8 @@ class Tag extends Component {
           isTagUsed ?
             <div>
               <TagInUse
-                label={translate('Series')}
+                label={translate('Site')}
+                labelPlural={translate('Sites')}
                 count={seriesIds.length}
               />
 

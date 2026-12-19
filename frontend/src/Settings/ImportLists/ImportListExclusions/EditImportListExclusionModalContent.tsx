@@ -148,19 +148,19 @@ function EditImportListExclusionModalContent(
               <FormInputGroup
                 type={inputTypes.TEXT}
                 name="title"
-                helpText={translate('SeriesTitleToExcludeHelpText')}
+                helpText={translate('SiteTitleToExcludeHelpText')}
                 {...title}
                 onChange={onInputChange}
               />
             </FormGroup>
 
             <FormGroup>
-              <FormLabel>{translate('TvdbId')}</FormLabel>
+              <FormLabel>{translate('TpdbId')}</FormLabel>
 
               <FormInputGroup
                 type={inputTypes.NUMBER}
                 name="tvdbId"
-                helpText={translate('TvdbIdExcludeHelpText')}
+                helpText={translate('TpdbIdExcludeHelpText')}
                 {...tvdbId}
                 onChange={onInputChange}
               />

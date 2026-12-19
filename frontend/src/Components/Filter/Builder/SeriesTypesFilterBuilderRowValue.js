@@ -12,7 +12,7 @@ const seriesTypesList = [
   {
     id: 'jav',
     get name() {
-      return translate('JAV');
+      return translate('Jav');
     }
   }
 ];

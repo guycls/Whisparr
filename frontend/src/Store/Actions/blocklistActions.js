@@ -92,7 +92,7 @@ export const defaultState = {
   filterBuilderProps: [
     {
       name: 'seriesIds',
-      label: () => translate('Series'),
+      label: () => translate('Site'),
       type: filterBuilderTypes.EQUAL,
       valueType: filterBuilderValueTypes.SERIES
     },

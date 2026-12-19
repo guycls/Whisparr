@@ -651,7 +651,7 @@
     "FailedToLoadCustomFiltersFromApi": "Falha ao carregar filtros personalizados da API",
     "FailedToLoadQualityProfilesFromApi": "Falha ao carregar perfis de qualidade da API",
     "FailedToLoadSeriesFromApi": "Falha ao carregar a série da API",
-    "FailedToLoadSonarr": "Falha ao carregar Whisparr",
+    "FailedToLoadWhisparr": "Falha ao carregar Whisparr",
     "FailedToLoadSystemStatusFromApi": "Falha ao carregar o status do sistema da API",
     "FailedToLoadTagsFromApi": "Falha ao carregar tags da API",
     "FailedToLoadUiSettingsFromApi": "Falha ao carregar as configurações de interface da API",
