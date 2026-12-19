@@ -3,8 +3,10 @@ import { batchActions } from 'redux-batched-actions';
 import { sortDirections } from 'Helpers/Props';
 import { createThunk, handleThunks } from 'Store/thunks';
 import createAjaxRequest from 'Utilities/createAjaxRequest';
+import createProgressId from 'Utilities/createProgressId';
 import { set, update } from './baseActions';
 import createHandleActions from './Creators/createHandleActions';
+import createSearchProgressPoller from './Creators/createSearchProgressPoller';
 import createSetClientSideCollectionSortReducer from './Creators/Reducers/createSetClientSideCollectionSortReducer';
 
 //
@@ -13,54 +15,13 @@ import createSetClientSideCollectionSortReducer from './Creators/Reducers/create
 export const section = 'siteRip';
 
 let abortCurrentRequest = null;
-let progressPollInterval = null;
 let matchProgressPollTimeout = null;
 let matchProgressPollCancelled = false;
 
-function generateSearchId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-}
-
-function generateMatchId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-}
-
-function stopProgressPolling(dispatch) {
-  if (progressPollInterval) {
-    clearInterval(progressPollInterval);
-    progressPollInterval = null;
-  }
-
-  dispatch(set({
-    section,
-    searchStatusMessage: null,
-    searchId: null
-  }));
-}
-
-function startProgressPolling(searchId, dispatch) {
-  if (progressPollInterval) {
-    clearInterval(progressPollInterval);
-    progressPollInterval = null;
-  }
-
-  const poll = () => {
-    createAjaxRequest({
-      url: `/siterip/search/progress/${searchId}`
-    }).request.done((data) => {
-      if (data.message) {
-        dispatch(set({
-          section,
-          searchStatusMessage: data.message,
-          searchId
-        }));
-      }
-    });
-  };
-
-  poll();
-  progressPollInterval = setInterval(poll, 500);
-}
+const searchProgress = createSearchProgressPoller({
+  section,
+  url: '/siterip/search/progress'
+});
 
 function cancelMatchProgressPolling() {
   matchProgressPollCancelled = true;
@@ -284,7 +245,7 @@ export const grabSiteRip = createThunk(GRAB_SITE_RIP);
 export const actionHandlers = handleThunks({
 
   [FETCH_SITE_RIP_RELEASES]: function(getState, payload, dispatch) {
-    const searchId = generateSearchId();
+    const searchId = createProgressId();
 
     dispatch(set({
       section,
@@ -293,7 +254,7 @@ export const actionHandlers = handleThunks({
       searchId
     }));
 
-    startProgressPolling(searchId, dispatch);
+    searchProgress.start(searchId, dispatch);
 
     const { request, abortRequest } = createAjaxRequest({
       url: '/siterip/search',
@@ -305,7 +266,7 @@ export const actionHandlers = handleThunks({
     });
 
     request.done((data) => {
-      stopProgressPolling(dispatch);
+      searchProgress.stop(dispatch);
 
       dispatch(batchActions([
         update({ section, data }),
@@ -319,7 +280,7 @@ export const actionHandlers = handleThunks({
     });
 
     request.fail((xhr) => {
-      stopProgressPolling(dispatch);
+      searchProgress.stop(dispatch);
 
       dispatch(set({
         section,
@@ -333,7 +294,7 @@ export const actionHandlers = handleThunks({
   },
 
   [CANCEL_FETCH_SITE_RIP_RELEASES]: function(getState, payload, dispatch) {
-    stopProgressPolling(dispatch);
+    searchProgress.stop(dispatch);
     stopMatchProgressPolling(dispatch);
 
     if (abortCurrentRequest) {
@@ -351,7 +312,7 @@ export const actionHandlers = handleThunks({
   },
 
   [START_SITE_RIP_MATCHING]: function(getState, payload, dispatch) {
-    const matchId = generateMatchId();
+    const matchId = createProgressId();
 
     cancelMatchProgressPolling();
 

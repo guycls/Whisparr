@@ -4,9 +4,11 @@ import { filterBuilderTypes, filterBuilderValueTypes, filterTypePredicates, filt
 import { createThunk, handleThunks } from 'Store/thunks';
 import sortByProp from 'Utilities/Array/sortByProp';
 import createAjaxRequest from 'Utilities/createAjaxRequest';
+import createProgressId from 'Utilities/createProgressId';
 import translate from 'Utilities/String/translate';
 import { set, update } from './baseActions';
 import createHandleActions from './Creators/createHandleActions';
+import createSearchProgressPoller from './Creators/createSearchProgressPoller';
 import createSetClientSideCollectionFilterReducer from './Creators/Reducers/createSetClientSideCollectionFilterReducer';
 import createSetClientSideCollectionSortReducer from './Creators/Reducers/createSetClientSideCollectionSortReducer';
 
@@ -18,48 +20,11 @@ export const episodeSection = 'releases.episode';
 export const seasonSection = 'releases.season';
 
 let abortCurrentRequest = null;
-let progressPollInterval = null;
 
-function generateSearchId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
-}
-
-function stopProgressPolling(dispatch) {
-  if (progressPollInterval) {
-    clearInterval(progressPollInterval);
-    progressPollInterval = null;
-  }
-
-  dispatch(set({
-    section,
-    searchStatusMessage: null,
-    searchId: null
-  }));
-}
-
-function startProgressPolling(searchId, dispatch) {
-  if (progressPollInterval) {
-    clearInterval(progressPollInterval);
-    progressPollInterval = null;
-  }
-
-  const poll = () => {
-    createAjaxRequest({
-      url: `/release/search/progress/${searchId}`
-    }).request.done((data) => {
-      if (data.message) {
-        dispatch(set({
-          section,
-          searchStatusMessage: data.message,
-          searchId
-        }));
-      }
-    });
-  };
-
-  poll();
-  progressPollInterval = setInterval(poll, 500);
-}
+const searchProgress = createSearchProgressPoller({
+  section,
+  url: '/release/search/progress'
+});
 
 //
 // State
@@ -361,7 +326,7 @@ export const setSeasonReleasesFilter = createAction(SET_SEASON_RELEASES_FILTER);
 export const actionHandlers = handleThunks({
 
   [FETCH_RELEASES]: function(getState, payload, dispatch) {
-    const searchId = generateSearchId();
+    const searchId = createProgressId();
     const { searchTerm, ...requestPayload } = payload;
 
     dispatch(set({
@@ -372,7 +337,7 @@ export const actionHandlers = handleThunks({
       searchTerm: searchTerm ?? getState().releases.searchTerm
     }));
 
-    startProgressPolling(searchId, dispatch);
+    searchProgress.start(searchId, dispatch);
 
     const { request, abortRequest } = createAjaxRequest({
       url: '/release',
@@ -385,7 +350,7 @@ export const actionHandlers = handleThunks({
     });
 
     request.done((data) => {
-      stopProgressPolling(dispatch);
+      searchProgress.stop(dispatch);
 
       dispatch(batchActions([
         update({ section, data }),
@@ -399,7 +364,7 @@ export const actionHandlers = handleThunks({
     });
 
     request.fail((xhr) => {
-      stopProgressPolling(dispatch);
+      searchProgress.stop(dispatch);
 
       dispatch(set({
         section,
@@ -413,7 +378,7 @@ export const actionHandlers = handleThunks({
   },
 
   [CANCEL_FETCH_RELEASES]: function(getState, payload, dispatch) {
-    stopProgressPolling(dispatch);
+    searchProgress.stop(dispatch);
 
     if (abortCurrentRequest) {
       abortCurrentRequest = abortCurrentRequest();
