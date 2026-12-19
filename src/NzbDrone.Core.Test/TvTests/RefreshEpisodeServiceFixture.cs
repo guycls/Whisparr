@@ -382,5 +382,56 @@ namespace NzbDrone.Core.Test.TvTests
             Mocker.GetMock<IEpisodeService>().Verify(s => s.InsertMany(It.IsAny<List<Episode>>()), Times.Never);
             Mocker.GetMock<IEpisodeService>().Verify(s => s.UpdateMany(It.IsAny<List<Episode>>()), Times.Never);
         }
+
+        private static Episode GivenScene(int tvdbId, string title, int episodeFileId = 0)
+        {
+            return new Episode
+            {
+                Id = tvdbId * 10,
+                TvdbId = tvdbId,
+                SeasonNumber = 2020,
+                AirDate = "2020-05-01",
+                Title = title,
+                EpisodeFileId = episodeFileId
+            };
+        }
+
+        [Test]
+        public void should_not_give_new_episode_the_file_of_another_episode_on_the_same_day()
+        {
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(new List<Episode> { GivenScene(1, "First", 100), GivenScene(2, "Second", 200) });
+
+            Subject.RefreshEpisodeInfo(GetSeries(), new List<Episode>
+            {
+                GivenScene(3, "New"),
+                GivenScene(1, "First"),
+                GivenScene(2, "Second")
+            });
+
+            _updatedEpisodes.Should().HaveCount(2);
+            _updatedEpisodes.Single(e => e.TvdbId == 1).EpisodeFileId.Should().Be(100);
+            _updatedEpisodes.Single(e => e.TvdbId == 2).EpisodeFileId.Should().Be(200);
+            _insertedEpisodes.Should().ContainSingle(e => e.TvdbId == 3 && e.EpisodeFileId == 0);
+            _deletedEpisodes.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_keep_episode_if_its_id_was_replaced()
+        {
+            Mocker.GetMock<IEpisodeService>().Setup(c => c.GetEpisodeBySeries(It.IsAny<int>()))
+                .Returns(new List<Episode> { GivenScene(1, "First", 100), GivenScene(2, "Second", 200) });
+
+            Subject.RefreshEpisodeInfo(GetSeries(), new List<Episode>
+            {
+                GivenScene(1, "First"),
+                GivenScene(4, "Second")
+            });
+
+            _updatedEpisodes.Should().HaveCount(2);
+            _updatedEpisodes.Single(e => e.TvdbId == 4).EpisodeFileId.Should().Be(200);
+            _insertedEpisodes.Should().BeEmpty();
+            _deletedEpisodes.Should().BeEmpty();
+        }
     }
 }

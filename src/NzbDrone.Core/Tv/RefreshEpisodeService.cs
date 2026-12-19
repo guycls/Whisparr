@@ -45,6 +45,7 @@ namespace NzbDrone.Core.Tv
             var updateList = new List<Episode>();
             var newList = new List<Episode>();
             var dupeFreeRemoteEpisodes = remoteEpisodes.DistinctBy(m => new { m.SeasonNumber, m.AirDate, m.Title }).ToList();
+            var matcher = new ExistingEpisodeMatcher(existingEpisodes, dupeFreeRemoteEpisodes);
 
             foreach (var episode in OrderEpisodes(series, dupeFreeRemoteEpisodes))
             {
@@ -52,11 +53,10 @@ namespace NzbDrone.Core.Tv
 
                 try
                 {
-                    var episodeToUpdate = GetEpisodeToUpdate(series, episode, existingEpisodes);
+                    var episodeToUpdate = matcher.Take(episode);
 
                     if (episodeToUpdate != null)
                     {
-                        existingEpisodes.Remove(episodeToUpdate);
                         updateList.Add(episodeToUpdate);
                     }
                     else
@@ -107,11 +107,13 @@ namespace NzbDrone.Core.Tv
             allEpisodes.AddRange(newList);
             allEpisodes.AddRange(updateList);
 
-            _episodeService.DeleteMany(existingEpisodes.Concat(duplicateEpisodes).ToList());
+            var removedEpisodes = matcher.GetRemaining();
+
+            _episodeService.DeleteMany(removedEpisodes.Concat(duplicateEpisodes).ToList());
             _episodeService.UpdateMany(updateList);
             _episodeService.InsertMany(newList);
 
-            _eventAggregator.PublishEvent(new EpisodeInfoRefreshedEvent(series, newList, updateList, existingEpisodes));
+            _eventAggregator.PublishEvent(new EpisodeInfoRefreshedEvent(series, newList, updateList, removedEpisodes));
 
             if (failCount != 0)
             {
@@ -175,31 +177,6 @@ namespace NzbDrone.Core.Tv
                     _logger.Warn("Show {0} ({1}) had {2} old episodes appear, unmonitored aired episodes to prevent unexpected downloads.", series.TvdbId, series.Title, oldEpisodes.Count);
                 }
             }
-        }
-
-        private Episode GetEpisodeToUpdate(Series series, Episode episode, List<Episode> existingEpisodes)
-        {
-            if (episode.TvdbId > 0)
-            {
-                var matchedByTvdbId = existingEpisodes.FirstOrDefault(e => e.TvdbId == episode.TvdbId);
-
-                if (matchedByTvdbId != null)
-                {
-                    return matchedByTvdbId;
-                }
-            }
-
-            if (episode.ExternalId.IsNotNullOrWhiteSpace())
-            {
-                var matchedByExternalId = existingEpisodes.FirstOrDefault(e => e.ExternalId == episode.ExternalId);
-
-                if (matchedByExternalId != null)
-                {
-                    return matchedByExternalId;
-                }
-            }
-
-            return existingEpisodes.FirstOrDefault(e => e.SeasonNumber == episode.SeasonNumber && e.AirDate == episode.AirDate);
         }
 
         private static List<Episode> RemoveDuplicateEpisodes(List<Episode> existingEpisodes)
