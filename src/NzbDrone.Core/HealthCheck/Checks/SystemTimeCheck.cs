@@ -23,12 +23,24 @@ namespace NzbDrone.Core.HealthCheck.Checks
 
         public override HealthCheck Check()
         {
-            var request = _cloudRequestBuilder.Create()
-                .Resource("/time")
-                .Build();
+            ServiceTimeResponse result;
 
-            var response = _client.Execute(request);
-            var result = Json.Deserialize<ServiceTimeResponse>(response.Content);
+            try
+            {
+                var request = _cloudRequestBuilder.Create()
+                    .Resource("/time")
+                    .Build();
+
+                var response = _client.Execute(request);
+                result = Json.Deserialize<ServiceTimeResponse>(response.Content);
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "Unable to get the time from the server, skipping system time check");
+
+                return new HealthCheck(GetType());
+            }
+
             var systemTime = DateTime.UtcNow;
 
             // +/- more than 1 day

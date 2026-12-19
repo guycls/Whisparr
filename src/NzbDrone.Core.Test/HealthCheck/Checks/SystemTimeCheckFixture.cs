@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 using System.Text;
 using Moq;
 using NUnit.Framework;
@@ -49,6 +50,16 @@ namespace NzbDrone.Core.Test.HealthCheck.Checks
 
             Subject.Check().ShouldBeError();
             ExceptionVerification.ExpectedErrors(1);
+        }
+
+        [Test]
+        public void should_not_return_error_when_server_time_is_unavailable()
+        {
+            Mocker.GetMock<IHttpClient>()
+                  .Setup(s => s.Execute(It.IsAny<HttpRequest>()))
+                  .Throws(new HttpException(new HttpResponse(new HttpRequest("http://localhost/time"), new HttpHeader(), string.Empty, HttpStatusCode.NotFound)));
+
+            Subject.Check().ShouldBeOk();
         }
     }
 }

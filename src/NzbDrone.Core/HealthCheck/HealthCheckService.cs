@@ -92,15 +92,9 @@ namespace NzbDrone.Core.HealthCheck
 
             try
             {
-                var results = healthChecks.Select(c =>
-                    {
-                        _logger.Trace("Check health -> {0}", c.GetType().Name);
-                        var result = c.Check();
-                        _logger.Trace("Check health <- {0}", c.GetType().Name);
-
-                        return result;
-                    })
-                    .ToList();
+                var results = healthChecks.Select(RunHealthCheck)
+                                          .Where(r => r != null)
+                                          .ToList();
 
                 foreach (var result in results)
                 {
@@ -132,6 +126,27 @@ namespace NzbDrone.Core.HealthCheck
             }
 
             _eventAggregator.PublishEvent(new HealthCheckCompleteEvent());
+        }
+
+        private HealthCheck RunHealthCheck(IProvideHealthCheck healthCheck)
+        {
+            var name = healthCheck.GetType().Name;
+
+            try
+            {
+                _logger.Trace("Check health -> {0}", name);
+                var result = healthCheck.Check();
+                _logger.Trace("Check health <- {0}", name);
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                // Keep the previous result of this check and let the others report theirs
+                _logger.Error(ex, "Health check {0} failed to run", name);
+
+                return null;
+            }
         }
 
         public void Execute(CheckHealthCommand message)

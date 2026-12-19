@@ -7,6 +7,7 @@ using NzbDrone.Common.Cache;
 using NzbDrone.Common.Messaging;
 using NzbDrone.Common.TPL;
 using NzbDrone.Core.HealthCheck;
+using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Test.Common;
 
@@ -51,6 +52,39 @@ namespace NzbDrone.Core.Test.HealthCheck
             Subject.HandleAsync(new FakeEvent2());
 
             _healthCheck.Executed.Should().BeTrue();
+        }
+
+        [Test]
+        public void should_keep_results_of_other_checks_when_one_throws()
+        {
+            Mocker.SetConstant<IEnumerable<IProvideHealthCheck>>(new IProvideHealthCheck[] { new ThrowingHealthCheck(), new FailingHealthCheck() });
+
+            Subject.Execute(new CheckHealthCommand { Trigger = CommandTrigger.Manual });
+
+            Subject.Results().Should().ContainSingle(r => r.Source == typeof(FailingHealthCheck));
+            ExceptionVerification.ExpectedErrors(1);
+        }
+    }
+
+    public class ThrowingHealthCheck : IProvideHealthCheck
+    {
+        public bool CheckOnStartup => false;
+        public bool CheckOnSchedule => false;
+
+        public Core.HealthCheck.HealthCheck Check()
+        {
+            throw new InvalidOperationException("Check failed");
+        }
+    }
+
+    public class FailingHealthCheck : IProvideHealthCheck
+    {
+        public bool CheckOnStartup => false;
+        public bool CheckOnSchedule => false;
+
+        public Core.HealthCheck.HealthCheck Check()
+        {
+            return new Core.HealthCheck.HealthCheck(GetType(), HealthCheckResult.Warning, "Something is wrong");
         }
     }
 
