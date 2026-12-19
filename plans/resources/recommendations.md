@@ -28,7 +28,6 @@ Confirmed by code review only, unless noted.
 | ID | Files | Problem | Fix |
 |----|-------|---------|-----|
 | R25 | `frontend/src/App/AppRoutes.tsx` | No route is lazy-loaded, so every page is downloaded on first load | `React.lazy` per route, starting with Settings |
-| R35 | `frontend/src/Series/Details/SeriesDetailsConnector.js`, `SeriesDetailsUnifiedGridConnector.js` | Tested: the first site opened after a page load requests `/episode/order` twice when the saved sort is not the default. The grid mounts with its default sort, and the saved sort is copied into it only after that | Set the grid sort from the saved episode sort before the first render |
 | R10 | `src/NzbDrone.Core/Download/TrackedDownloads/DownloadMonitoringService.cs` (`Refresh`) | Download clients are polled one after another | Poll in parallel with a timeout per client |
 | R11 | `DownloadMonitoringService.cs`, `TrackedDownloadService.cs` (`TrackDownload`) | Active downloads repeat all history and database work when nothing changed | Compare with the cached item and skip |
 | R12 | `src/NzbDrone.Core/ImportLists/ImportListSyncService.cs` (`ProcessListItems`) | Linear lookups per item; loads a whole series to monitor one episode | `HashSet`/`Dictionary`; query the single episode |

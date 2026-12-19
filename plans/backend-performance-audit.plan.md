@@ -20,9 +20,6 @@ todos:
   - id: p2-mediacover
     content: "P2: Cache-Control headers for media covers (R14)"
     status: pending
-  - id: p2-double-scene-order
-    content: "P2 FE: Load the scene order once when the saved sort is not the default (R35)"
-    status: pending
   - id: p2-rss-async
     content: "P2: Make RssSyncService async (R16)"
     status: pending
@@ -97,3 +94,4 @@ This file lists open work only. When an item is finished, delete it here and in 
 | 2026-12-19 | The recent folder list has column headers, and SiteRip matching says "Select a scene" instead of showing the raw key (R31). Found R32. |
 | 2026-12-19 | Fixed the labels that showed a raw key (R32): most had a text under another key, the others were added. Kometa image settings have readable labels, and the major update dialog links to whisparr.com. Four keys belong to options that do not work, see R33. Found R34. |
 | 2026-12-19 | Removed the four monitor options and the season folder setting and column, which the backend never supported (R33). Label tooltips show again (R34). Found R35: the fix for R24 covers only the default sort. |
+| 2026-12-19 | The site page loads the scene order once with any saved sort (R35). Checked in the browser for a saved sort, a saved runtime filter, a sort change and switching sites. |
