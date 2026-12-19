@@ -20,8 +20,11 @@ todos:
   - id: p2-mediacover
     content: "P2: Cache-Control headers for media covers (R14)"
     status: pending
-  - id: p2-missing-translations
-    content: "P2 FE: Add or replace the translation keys that are missing from en.json (R32)"
+  - id: p1-unsupported-options
+    content: "P1 FE: Remove the monitor and season folder options the backend does not support (R33)"
+    status: pending
+  - id: p2-label-tooltips
+    content: "P2 FE: Show tooltips on labels again (R34)"
     status: pending
   - id: p2-rss-async
     content: "P2: Make RssSyncService async (R16)"
@@ -55,8 +58,9 @@ This file lists open work only. When an item is finished, delete it here and in 
 
 ## Suggested order
 
-1. **RSS snapshot:** R5.
-2. **P2 items.** These come from reading the code; profile before spending much time on them.
+1. **Unsupported options:** R33, after Q5 is answered.
+2. **RSS snapshot:** R5.
+3. **P2 items.** These come from reading the code; profile before spending much time on them.
 
 ---
 
@@ -77,6 +81,7 @@ This file lists open work only. When an item is finished, delete it here and in 
 | ID | Question | Blocks |
 |----|----------|--------|
 | Q4 | Is a profiler (dotTrace, MiniProfiler) available in dev? | P2 priorities |
+| Q5 | Can the four monitor options and the season folder setting that never worked be removed? | R33 |
 
 ---
 
@@ -94,3 +99,4 @@ This file lists open work only. When an item is finished, delete it here and in 
 | 2026-12-19 | The site page no longer loads an extra first page, which also made it load the scene order twice (R24). SiteRip matching loads its own scenes, 5,000 at a time and without the filters of the scene list, and its scene picker shows at most 200 rows (R29): a generated site of 128,840 scenes took 26 requests and 9 s instead of about 5,150 requests. Registering image URLs no longer scans the whole cache each time (R13): all scenes of that site with images took 2.8 s, and had not finished after 300 s before. Found R30. |
 | 2026-12-19 | Clickable table rows and cells are real table rows and cells again instead of buttons, so they line up with their columns (R30). Checked in the SiteRip matching window, the log table and manual import. Found R31. |
 | 2026-12-19 | The recent folder list has column headers, and SiteRip matching says "Select a scene" instead of showing the raw key (R31). Found R32. |
+| 2026-12-19 | Fixed the labels that showed a raw key (R32): most had a text under another key, the others were added. Kometa image settings have readable labels, and the major update dialog links to whisparr.com. Four keys belong to options that do not work, see R33. Found R34. |
