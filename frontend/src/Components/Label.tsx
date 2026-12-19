@@ -1,11 +1,13 @@
 import Chip from '@mui/material/Chip';
-import React, { ComponentProps, ReactNode } from 'react';
+import React, { ReactNode } from 'react';
 import { kinds, sizes } from 'Helpers/Props';
 import { Kind } from 'Helpers/Props/kinds';
 import { kindToColor, sizeToButtonSize } from 'Helpers/Props/muiKind';
 import { Size } from 'Helpers/Props/sizes';
 
-export interface LabelProps extends Omit<ComponentProps<'span'>, 'color'> {
+export interface LabelProps {
+  className?: string;
+  title?: string;
   kind?: Kind;
   size?: Size;
   outline?: boolean;
@@ -14,6 +16,7 @@ export interface LabelProps extends Omit<ComponentProps<'span'>, 'color'> {
 
 export default function Label({
   className,
+  title,
   kind = kinds.DEFAULT,
   size = sizes.SMALL,
   outline = false,
@@ -24,6 +27,7 @@ export default function Label({
   return (
     <Chip
       className={className}
+      title={title}
       label={children}
       size={sizeToButtonSize(size) === 'large' ? 'medium' : 'small'}
       color={color === 'inherit' ? 'default' : color}
