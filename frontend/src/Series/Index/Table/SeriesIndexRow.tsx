@@ -53,7 +53,6 @@ const rowColumnFlex: Record<string, Record<string, unknown>> = {
   genres: { flex: '0 0 180px' },
   seasonCount: { flex: '0 0 100px' },
   certification: { flex: '0 0 100px' },
-  seasonFolder: { width: 150 },
   episodeProgress: {
     justifyContent: 'center',
     flex: '0 0 150px',
@@ -131,7 +130,6 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
     previousAiring,
     added,
     statistics = {} as Statistics,
-    seasonFolder,
     images,
     network,
     originalLanguage,
@@ -384,19 +382,6 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
               seasons={seasons}
               isSelectMode={isSelectMode}
             />
-          );
-        }
-
-        if (name === 'seasonFolder') {
-          return (
-            <Box key={name} sx={rowCellSx(name)}>
-              <CheckInput
-                name="seasonFolder"
-                value={seasonFolder}
-                isDisabled={true}
-                onChange={checkInputCallback}
-              />
-            </Box>
           );
         }
 

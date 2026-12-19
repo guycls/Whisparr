@@ -27,7 +27,6 @@ interface SavePayload {
   monitoringOptions?: { monitor: string };
   qualityProfileId?: number;
   seriesType?: string;
-  seasonFolder?: boolean;
   rootFolderPath?: string;
   moveFiles?: boolean;
 }
@@ -62,28 +61,6 @@ const monitoredOptions = [
   },
 ];
 
-const seasonFolderOptions = [
-  {
-    key: NO_CHANGE,
-    get value() {
-      return translate('NoChange');
-    },
-    isDisabled: true,
-  },
-  {
-    key: 'yes',
-    get value() {
-      return translate('Yes');
-    },
-  },
-  {
-    key: 'no',
-    get value() {
-      return translate('No');
-    },
-  },
-];
-
 function EditSeriesModalContent(props: EditSeriesModalContentProps) {
   const { seriesIds, onSavePress, onModalClose } = props;
 
@@ -94,7 +71,6 @@ function EditSeriesModalContent(props: EditSeriesModalContentProps) {
     NO_CHANGE
   );
   const [seriesType, setSeriesType] = useState(NO_CHANGE);
-  const [seasonFolder, setSeasonFolder] = useState(NO_CHANGE);
   const [rootFolderPath, setRootFolderPath] = useState(NO_CHANGE);
   const [isConfirmMoveModalOpen, setIsConfirmMoveModalOpen] = useState(false);
 
@@ -128,11 +104,6 @@ function EditSeriesModalContent(props: EditSeriesModalContentProps) {
         payload.seriesType = seriesType;
       }
 
-      if (seasonFolder !== NO_CHANGE) {
-        hasChanges = true;
-        payload.seasonFolder = seasonFolder === 'yes';
-      }
-
       if (rootFolderPath !== NO_CHANGE) {
         hasChanges = true;
         payload.rootFolderPath = rootFolderPath;
@@ -151,7 +122,6 @@ function EditSeriesModalContent(props: EditSeriesModalContentProps) {
       monitor,
       qualityProfileId,
       seriesType,
-      seasonFolder,
       rootFolderPath,
       onSavePress,
       onModalClose,
@@ -175,9 +145,6 @@ function EditSeriesModalContent(props: EditSeriesModalContentProps) {
           break;
         case 'seriesType':
           setSeriesType(value);
-          break;
-        case 'seasonFolder':
-          setSeasonFolder(value);
           break;
         case 'rootFolderPath':
           setRootFolderPath(value);
@@ -292,18 +259,6 @@ function EditSeriesModalContent(props: EditSeriesModalContentProps) {
             includeNoChange={true}
             includeNoChangeDisabled={false}
             helpText={translate('SeriesTypeHelpText')}
-            onChange={onInputChange}
-          />
-        </FormGroup>
-
-        <FormGroup>
-          <FormLabel>{translate('SeasonFolder')}</FormLabel>
-
-          <FormInputGroup
-            type={inputTypes.SELECT}
-            name="seasonFolder"
-            value={seasonFolder}
-            values={seasonFolderOptions}
             onChange={onInputChange}
           />
         </FormGroup>

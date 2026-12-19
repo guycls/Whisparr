@@ -10,7 +10,6 @@ interface NewSeriesPayload {
   monitorNewItems: MonitorNewItems;
   qualityProfileId: number;
   seriesType: SeriesType;
-  seasonFolder: boolean;
   tags: number[];
   searchForMissingEpisodes?: boolean;
   searchForCutoffUnmetEpisodes?: boolean;

@@ -40,7 +40,6 @@ const headerFlex: Record<string, string> = {
   genres: '0 0 180px',
   seasonCount: '0 0 100px',
   certification: '0 0 100px',
-  seasonFolder: '0 0 150px',
   episodeProgress: '0 0 150px',
   latestSeason: '0 0 150px',
   episodeCount: '0 0 130px',

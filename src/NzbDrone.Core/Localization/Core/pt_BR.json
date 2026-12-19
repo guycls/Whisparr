@@ -783,8 +783,6 @@
     "MissingNoItems": "Nenhum item ausente",
     "MonitorNoneDescription": "Nenhum episódio será monitorado",
     "MonitorSelected": "Monitorar selecionados",
-    "MonitorSpecials": "Monitorar especiais",
-    "MonitorSpecialsDescription": "Monitorar todos os episódios especiais sem alterar o status de monitoramento de outros episódios",
     "MonitoredHelpText": "Baixar episódios monitorados deste site",
     "MonitoredStatus": "Monitorado/Status",
     "Monitoring": "Monitorando",

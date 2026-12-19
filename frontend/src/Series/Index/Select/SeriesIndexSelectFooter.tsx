@@ -26,7 +26,6 @@ import TagsModal from './Tags/TagsModal';
 interface SavePayload {
   monitored?: boolean;
   qualityProfileId?: number;
-  seasonFolder?: boolean;
   rootFolderPath?: string;
   moveFiles?: boolean;
 }

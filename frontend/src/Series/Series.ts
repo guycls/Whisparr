@@ -8,12 +8,8 @@ export type SeriesMonitor =
   | 'future'
   | 'missing'
   | 'existing'
-  | 'recent'
-  | 'pilot'
   | 'firstSeason'
-  | 'lastSeason'
-  | 'monitorSpecials'
-  | 'unmonitorSpecials'
+  | 'latestSeason'
   | 'none';
 
 export type MonitorNewItems = 'all' | 'none';
@@ -91,7 +87,6 @@ interface Series extends ModelBase {
   ratings: Ratings;
   rootFolderPath: string;
   runtime: number;
-  seasonFolder: boolean;
   seasons: Season[];
   seriesType: SeriesType;
   sortTitle: string;

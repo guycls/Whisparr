@@ -107,12 +107,6 @@ export function createSeriesIndexDefaultState() {
         isVisible: true,
       },
       {
-        name: 'seasonFolder',
-        label: () => translate('SeasonFolder'),
-        isSortable: true,
-        isVisible: false,
-      },
-      {
         name: 'episodeProgress',
         label: () => translate('Episodes'),
         isSortable: true,
