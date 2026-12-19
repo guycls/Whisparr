@@ -208,18 +208,14 @@
 
 ## SiteRip (Whisparr-specific)
 
-Open work: R17 (unused sync match path).
-
 ### SiteRipController — `/api/v3/siterip`
 
 | Method | Route | Freq | Perf notes |
 |--------|-------|------|------------|
 | GET | `/search` | Medium | Loads all episodes for series |
 | GET | `/search/progress/{searchId}` | Medium | 500ms poll |
-| GET | `/torrent/files` | Unused | No frontend caller (R17) |
 | POST | `/match/start` | Medium | Async (preferred) |
 | GET | `/match/progress/{matchId}` | Medium | 500ms poll |
-| POST | `/match` | Unused | Sync, no frontend caller (R17) |
 | POST | `/grab` | Medium | Grab selected files |
 
 ---

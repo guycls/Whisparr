@@ -9,18 +9,6 @@ Each item says how it was confirmed: **tested** (reproduced or measured) or **co
 
 ## P1: Significant
 
-### R22. Frontend bundle size
-
-Measured on production builds, all scripts, gzipped. Savings are cumulative.
-
-| Step | Total |
-|------|-------|
-| Today | 789 KB |
-| Skip moment locale files (136 files, never selected) with webpack's `IgnorePlugin` | About 733 KB |
-| Import `@microsoft/signalr` instead of `@microsoft/signalr/dist/browser/signalr.js` in `frontend/src/Components/SignalRConnector.js` | 677 KB |
-
-The SignalR step was measured with a webpack alias. Check that live updates still work after changing the import.
-
 ### R5. Share RSS snapshot between sync and API
 
 | | |
@@ -30,15 +18,6 @@ The SignalR step was measured with a webpack alias. Check that live updates stil
 | | `src/NzbDrone.Core/Indexers/RssSyncService.cs` |
 | **Problem** | `GET /release` with no search params fetches every RSS feed and runs the full decision pipeline during the request, repeating the scheduled sync. |
 | **Fix** | Keep the last sync result with a timestamp and return it while fresh. |
-
-### R23. Stash full import reloads the studio for every scene
-
-| | |
-|---|---|
-| **Confirmed** | Code review |
-| **Files** | `src/NzbDrone.Core/Notifications/Stash/StashFullImportService.cs:506` (`FindEpisode`) |
-| **Problem** | Loads all of a studio's episodes to find one by `TvdbId`, for every Stash scene. |
-| **Fix** | Query by series and `TvdbId`, or cache a lookup per studio and clear it after a studio refresh. `ImportScene` also passes 8 arguments around; a run-state object would tidy that up. |
 
 ---
 
@@ -57,6 +36,7 @@ Confirmed by code review only, unless noted.
 | R14 | `src/Whisparr.Api.V3/MediaCovers/MediaCoverController.cs` | Disk checks per image and no cache headers set here | `Cache-Control` plus `Last-Modified` from the file |
 | R15 | New migration | Default sort is `AirDateUtc`; the existing index is `(SeriesId, AirDate)` | Index `(SeriesId, AirDateUtc)` |
 | R16 | `src/NzbDrone.Core/Indexers/RssSyncService.cs:70` | Blocks a command worker thread on async work | Async handler, if the command framework allows it |
+| R28 | `src/NzbDrone.Core/MediaFiles/MediaFileDeletionService.cs` (`DeleteSeriesHardLinks`) | Seen in logs: deleting a site with "delete underlying file" on publishes an event per file after the site is gone. Every handler that loads the site throws: 385 files caused about 4,300 errors over 3.5 minutes. No database rows were left behind. | Skip the per-file events when the whole site is deleted |
 | R18 | `src/NzbDrone.Core/Queue/QueueService.cs` (`Handle`) | Publishes `QueueUpdatedEvent` on every refresh | Publish only when the queue changed |
 
 ---

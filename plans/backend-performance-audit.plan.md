@@ -2,14 +2,8 @@
 name: Performance and cleanup backlog
 overview: Open bugs, performance work, dead code and simplifications for the Whisparr backend and frontend. Completed items are removed; see git history for them.
 todos:
-  - id: p1-bundle-size
-    content: "P1 FE: Drop moment locales and the prebuilt SignalR bundle (R22)"
-    status: pending
   - id: p1-rss-cache
     content: "P1: Share RSS/decision snapshot between RssSyncService and GET /release with no params (R5)"
-    status: pending
-  - id: p1-stash-import-lookup
-    content: "P1: Stop reloading every studio episode per scene in Stash full import (R23)"
     status: pending
   - id: p2-series-details-fetch
     content: "P2 FE: Remove the redundant first-page fetch on series details (R24)"
@@ -35,17 +29,11 @@ todos:
   - id: p2-rss-async
     content: "P2: Make RssSyncService async (R16)"
     status: pending
+  - id: p2-site-delete-events
+    content: "P2: Deleting a site floods the log with per-file event errors (R28)"
+    status: pending
   - id: p2-queue-diff
     content: "P2: Publish QueueUpdatedEvent only when the queue changed (R18)"
-    status: pending
-  - id: dead-siterip-sync-match
-    content: "Dead code: Remove the unused SiteRip torrent/files and match path, FE and BE (R17)"
-    status: pending
-  - id: dead-members
-    content: "Dead code: Remove unused methods, fields and store actions"
-    status: pending
-  - id: dead-npm-packages
-    content: "Dead code FE: Uninstall unused npm packages and the CSS toolchain (not yet tested)"
     status: pending
   - id: simplify-jav-index-store
     content: "Simplify FE: One factory for seriesIndexActions and javSeriesIndexActions (S1)"
@@ -79,8 +67,8 @@ This file lists open work only. When an item is finished, delete it here and in 
 
 ## Suggested order
 
-1. **Bundle size and Stash import:** R22, R23.
-2. **Remaining dead code and simplifications.**
+1. **Simplifications:** S1, then S2 and S3.
+2. **RSS snapshot:** R5.
 3. **P2 items.** These come from reading the code; profile before spending much time on them.
 
 ---
@@ -112,3 +100,5 @@ This file lists open work only. When an item is finished, delete it here and in 
 | 2026-12-19 | Fixed the quality filter (R19), batched SiteRip queue data (R6) and made OnImportComplete send (R20). Removed frontend Sentry, the deprecated APIs in D2, the 5 frontend test files and 46 unused files. |
 | 2026-12-19 | Fixed the last 7 failing Core tests (R21); one was a real bug, titles ending in a quality plus punctuation were not cleaned. Removed the unpaged `GET /importlistexclusion`. |
 | 2026-12-19 | Scene title cleaner no longer cuts letters off ordinary titles (R26). |
+| 2026-12-19 | Frontend scripts went from 789 KB to 673 KB gzipped (R22). Stash import looks scenes up one by one and refreshes a studio at most once per run (R23). Removed the unused members and fields, 26 npm packages, the CSS toolchain and the frontend half of R17. Found R27 and R28. |
+| 2026-12-19 | A health check that throws no longer discards the results of the others, and an unreachable time service is ignored (R27). Removed `GET /siterip/torrent/files` and `POST /siterip/match` (R17), as decided by the maintainer. |
