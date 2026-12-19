@@ -26,14 +26,17 @@ const recentFoldersColumns = [
   {
     name: 'folder',
     label: () => translate('Folder'),
+    isVisible: true,
   },
   {
     name: 'lastUsed',
     label: () => translate('LastUsed'),
+    isVisible: true,
   },
   {
     name: 'actions',
     label: '',
+    isVisible: true,
   },
 ];
 
