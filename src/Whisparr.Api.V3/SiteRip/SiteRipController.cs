@@ -25,8 +25,6 @@ namespace Whisparr.Api.V3.SiteRip
         private readonly ISearchForReleases _releaseSearchService;
         private readonly IPrioritizeDownloadDecision _prioritizeDownloadDecision;
         private readonly ISearchProgressService _searchProgressService;
-        private readonly ITorrentMetadataService _torrentMetadataService;
-        private readonly ISiteRipMatchingService _siteRipMatchingService;
         private readonly ISiteRipMatchOrchestrator _siteRipMatchOrchestrator;
         private readonly ISiteRipMatchProgressService _siteRipMatchProgressService;
         private readonly ISiteRipDownloadService _siteRipDownloadService;
@@ -38,8 +36,6 @@ namespace Whisparr.Api.V3.SiteRip
         public SiteRipController(ISearchForReleases releaseSearchService,
                                  IPrioritizeDownloadDecision prioritizeDownloadDecision,
                                  ISearchProgressService searchProgressService,
-                                 ITorrentMetadataService torrentMetadataService,
-                                 ISiteRipMatchingService siteRipMatchingService,
                                  ISiteRipMatchOrchestrator siteRipMatchOrchestrator,
                                  ISiteRipMatchProgressService siteRipMatchProgressService,
                                  ISiteRipDownloadService siteRipDownloadService,
@@ -52,8 +48,6 @@ namespace Whisparr.Api.V3.SiteRip
             _releaseSearchService = releaseSearchService;
             _prioritizeDownloadDecision = prioritizeDownloadDecision;
             _searchProgressService = searchProgressService;
-            _torrentMetadataService = torrentMetadataService;
-            _siteRipMatchingService = siteRipMatchingService;
             _siteRipMatchOrchestrator = siteRipMatchOrchestrator;
             _siteRipMatchProgressService = siteRipMatchProgressService;
             _siteRipDownloadService = siteRipDownloadService;
@@ -107,22 +101,6 @@ namespace Whisparr.Api.V3.SiteRip
             return SearchProgressResourceMapper.ToResource(progress);
         }
 
-        [HttpGet("torrent/files")]
-        public async Task<List<SiteRipTorrentFileResource>> GetTorrentFiles([FromQuery] string guid, [FromQuery] int indexerId)
-        {
-            var remoteEpisode = GetCachedRelease(guid, indexerId);
-            var indexer = _indexerFactory.GetInstance(_indexerFactory.Get(indexerId));
-            var files = await _torrentMetadataService.GetVideoFiles(remoteEpisode, indexer);
-
-            return files.Select(f => new SiteRipTorrentFileResource
-            {
-                Index = f.Index,
-                Path = f.Path,
-                Name = f.Name,
-                Size = f.Size
-            }).ToList();
-        }
-
         [HttpPost("match/start")]
         public IActionResult StartMatch([FromBody] SiteRipMatchStartResource request)
         {
@@ -156,33 +134,6 @@ namespace Whisparr.Api.V3.SiteRip
             }
 
             return SiteRipMatchProgressResourceMapper.ToResource(progress);
-        }
-
-        [HttpPost("match")]
-        public ActionResult<List<SiteRipMatchResource>> Match([FromBody] SiteRipMatchRequestResource request)
-        {
-            var files = request.Files.Select(f => new TorrentFileMetadata
-            {
-                Index = f.Index,
-                Path = f.Path,
-                Name = f.Name,
-                Size = f.Size
-            }).ToList();
-
-            var matches = _siteRipMatchingService.MatchFiles(request.SeriesId, files);
-
-            return matches.Select(m => new SiteRipMatchResource
-            {
-                FileIndices = m.FileIndices,
-                FilePaths = m.FilePaths,
-                TotalSize = m.TotalSize,
-                PartNumber = m.PartNumber,
-                PartTotal = m.PartTotal,
-                MatchedEpisodeId = m.MatchedEpisodeId,
-                MatchConfidence = m.MatchConfidence,
-                SelectedByDefault = m.SelectedByDefault,
-                DisplayName = m.DisplayName
-            }).ToList();
         }
 
         [HttpPost("grab")]

@@ -258,8 +258,6 @@ export const CANCEL_FETCH_SITE_RIP_RELEASES = 'siteRip/cancelFetchSiteRipRelease
 export const CLEAR_SITE_RIP = 'siteRip/clearSiteRip';
 export const SET_SITE_RIP_VIEW = 'siteRip/setSiteRipView';
 export const SET_SITE_RIP_RELEASE = 'siteRip/setSiteRipRelease';
-export const FETCH_TORRENT_FILES = 'siteRip/fetchTorrentFiles';
-export const MATCH_SITE_RIP_FILES = 'siteRip/matchSiteRipFiles';
 export const START_SITE_RIP_MATCHING = 'siteRip/startSiteRipMatching';
 export const SET_SITE_RIP_SELECTION = 'siteRip/setSiteRipSelection';
 export const SET_SITE_RIP_EPISODE = 'siteRip/setSiteRipEpisode';
@@ -274,8 +272,6 @@ export const cancelFetchSiteRipReleases = createThunk(CANCEL_FETCH_SITE_RIP_RELE
 export const clearSiteRip = createThunk(CLEAR_SITE_RIP);
 export const setSiteRipView = createAction(SET_SITE_RIP_VIEW);
 export const setSiteRipRelease = createAction(SET_SITE_RIP_RELEASE);
-export const fetchTorrentFiles = createThunk(FETCH_TORRENT_FILES);
-export const matchSiteRipFiles = createThunk(MATCH_SITE_RIP_FILES);
 export const startSiteRipMatching = createThunk(START_SITE_RIP_MATCHING);
 export const setSiteRipSelection = createAction(SET_SITE_RIP_SELECTION);
 export const setSiteRipEpisode = createAction(SET_SITE_RIP_EPISODE);
@@ -352,86 +348,6 @@ export const actionHandlers = handleThunks({
       section,
       ...defaultState
     }));
-  },
-
-  [FETCH_TORRENT_FILES]: function(getState, payload, dispatch) {
-    dispatch(set({
-      section,
-      isFilesFetching: true,
-      filesError: null,
-      torrentFiles: [],
-      matches: [],
-      selections: {}
-    }));
-
-    const { request } = createAjaxRequest({
-      url: '/siterip/torrent/files',
-      data: payload,
-      traditional: true
-    });
-
-    request.done((data) => {
-      dispatch(set({
-        section,
-        isFilesFetching: false,
-        torrentFiles: data
-      }));
-
-      dispatch(matchSiteRipFiles({
-        seriesId: payload.seriesId,
-        files: data
-      }));
-    });
-
-    request.fail((xhr) => {
-      dispatch(set({
-        section,
-        isFilesFetching: false,
-        filesError: xhr.responseJSON && xhr.responseJSON.message || xhr
-      }));
-    });
-  },
-
-  [MATCH_SITE_RIP_FILES]: function(getState, payload, dispatch) {
-    dispatch(set({
-      section,
-      isMatching: true,
-      matchError: null
-    }));
-
-    const promise = createAjaxRequest({
-      url: '/siterip/match',
-      method: 'POST',
-      dataType: 'json',
-      contentType: 'application/json',
-      data: JSON.stringify(payload)
-    }).request;
-
-    promise.done((data) => {
-      const selections = {};
-
-      data.forEach((match, index) => {
-        selections[index] = {
-          selected: match.selectedByDefault,
-          episodeId: match.matchedEpisodeId
-        };
-      });
-
-      dispatch(set({
-        section,
-        isMatching: false,
-        matches: data,
-        selections
-      }));
-    });
-
-    promise.fail((xhr) => {
-      dispatch(set({
-        section,
-        isMatching: false,
-        matchError: xhr.responseJSON && xhr.responseJSON.message || xhr
-      }));
-    });
   },
 
   [START_SITE_RIP_MATCHING]: function(getState, payload, dispatch) {

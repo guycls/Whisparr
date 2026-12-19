@@ -12,8 +12,7 @@ namespace NzbDrone.Core.SiteRip
 {
     public interface ISiteRipMatchingService
     {
-        List<SiteRipMatchResult> MatchFiles(int seriesId, List<TorrentFileMetadata> files);
-        List<SiteRipMatchResult> MatchFiles(int seriesId, List<TorrentFileMetadata> files, string matchId);
+        List<SiteRipMatchResult> MatchFiles(int seriesId, List<TorrentFileMetadata> files, string matchId = null);
     }
 
     public class SiteRipMatchingService : ISiteRipMatchingService
@@ -27,12 +26,7 @@ namespace NzbDrone.Core.SiteRip
             _matchProgressService = matchProgressService;
         }
 
-        public List<SiteRipMatchResult> MatchFiles(int seriesId, List<TorrentFileMetadata> files)
-        {
-            return MatchFiles(seriesId, files, null);
-        }
-
-        public List<SiteRipMatchResult> MatchFiles(int seriesId, List<TorrentFileMetadata> files, string matchId)
+        public List<SiteRipMatchResult> MatchFiles(int seriesId, List<TorrentFileMetadata> files, string matchId = null)
         {
             var episodes = _episodeService.GetEpisodeBySeries(seriesId);
             var orderedFiles = files.OrderBy(f => f.Path).ToList();

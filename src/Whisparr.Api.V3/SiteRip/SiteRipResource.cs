@@ -26,12 +26,6 @@ namespace Whisparr.Api.V3.SiteRip
         public string DisplayName { get; set; }
     }
 
-    public class SiteRipMatchRequestResource
-    {
-        public int SeriesId { get; set; }
-        public List<SiteRipTorrentFileResource> Files { get; set; }
-    }
-
     public class SiteRipGrabSelectionResource
     {
         public List<int> FileIndices { get; set; }
