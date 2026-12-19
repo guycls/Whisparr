@@ -34,17 +34,5 @@ Confirmed by code review only, unless noted.
 | R12 | `src/NzbDrone.Core/ImportLists/ImportListSyncService.cs` (`ProcessListItems`) | Linear lookups per item; loads a whole series to monitor one episode | `HashSet`/`Dictionary`; query the single episode |
 | R13 | `src/NzbDrone.Core/MediaCover/MediaCoverProxy.cs:44` | Clears expired entries on every `RegisterUrl` call | Sweep periodically |
 | R14 | `src/Whisparr.Api.V3/MediaCovers/MediaCoverController.cs` | Disk checks per image and no cache headers set here | `Cache-Control` plus `Last-Modified` from the file |
-| R15 | New migration | Default sort is `AirDateUtc`; the existing index is `(SeriesId, AirDate)` | Index `(SeriesId, AirDateUtc)` |
 | R16 | `src/NzbDrone.Core/Indexers/RssSyncService.cs:70` | Blocks a command worker thread on async work | Async handler, if the command framework allows it |
-| R28 | `src/NzbDrone.Core/MediaFiles/MediaFileDeletionService.cs` (`DeleteSeriesHardLinks`) | Seen in logs: deleting a site with "delete underlying file" on publishes an event per file after the site is gone. Every handler that loads the site throws: 385 files caused about 4,300 errors over 3.5 minutes. No database rows were left behind. | Skip the per-file events when the whole site is deleted |
 | R18 | `src/NzbDrone.Core/Queue/QueueService.cs` (`Handle`) | Publishes `QueueUpdatedEvent` on every refresh | Publish only when the queue changed |
-
----
-
-## Simplifications
-
-| ID | Files | Duplication | Suggestion |
-|----|-------|-------------|------------|
-| S1 | `frontend/src/Store/Actions/javSeriesIndexActions.js` (341 lines), `seriesIndexActions.js` | Same file apart from section names and the newer card size code | One factory that takes the section name |
-| S2 | `src/NzbDrone.Core/IndexerSearch/SearchProgressService.cs`, `src/NzbDrone.Core/SiteRip/SiteRipMatchProgressService.cs` | Same cache, guards and start/complete/fail/get logic | Shared generic base class |
-| S3 | `frontend/src/Store/Actions/releaseActions.js`, `siteRipActions.js` | Same search progress polling code | Shared polling helper |

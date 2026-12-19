@@ -23,23 +23,11 @@ todos:
   - id: p2-mediacover
     content: "P2: MediaCoverProxy cache sweep and Cache-Control headers (R13, R14)"
     status: pending
-  - id: p2-episode-sort-index
-    content: "P2: Index (SeriesId, AirDateUtc) for the default episode sort (R15)"
-    status: pending
   - id: p2-rss-async
     content: "P2: Make RssSyncService async (R16)"
     status: pending
-  - id: p2-site-delete-events
-    content: "P2: Deleting a site floods the log with per-file event errors (R28)"
-    status: pending
   - id: p2-queue-diff
     content: "P2: Publish QueueUpdatedEvent only when the queue changed (R18)"
-    status: pending
-  - id: simplify-jav-index-store
-    content: "Simplify FE: One factory for seriesIndexActions and javSeriesIndexActions (S1)"
-    status: pending
-  - id: simplify-progress-tracking
-    content: "Simplify: Share progress service (BE) and progress polling (FE) between search and SiteRip (S2, S3)"
     status: pending
 isProject: true
 ---
@@ -67,9 +55,8 @@ This file lists open work only. When an item is finished, delete it here and in 
 
 ## Suggested order
 
-1. **Simplifications:** S1, then S2 and S3.
-2. **RSS snapshot:** R5.
-3. **P2 items.** These come from reading the code; profile before spending much time on them.
+1. **RSS snapshot:** R5.
+2. **P2 items.** These come from reading the code; profile before spending much time on them.
 
 ---
 
@@ -80,6 +67,8 @@ This file lists open work only. When an item is finished, delete it here and in 
 | D2 | Remove deprecated `LanguageProfile` and `CheckForFinishedDownload` APIs, the unpaged `GET /importlistexclusion`, frontend Sentry and the frontend test files; make OnImportComplete work | Decided by the maintainer | 2026-12-19 |
 | D5 | Drop "narrow HealthCheckService event subscription" (was R8) | The handler already exits after a dictionary lookup for unrelated events | 2026-12-19 |
 | D6 | Drop "index quality columns" (was R9) | The filter now matches quality IDs with `LIKE`, which a plain index does not help | 2026-12-19 |
+| D7 | Test performance against about 60 sites and 190,000 scenes, with one site of 130,000 scenes (was Q3) | Size of a real library | 2026-12-19 |
+| D8 | Keep the per-file delete events when a whole site is deleted (from R28) | A connection such as Stash can listen for file deletions without listening for site deletions | 2026-12-19 |
 
 ---
 
@@ -87,7 +76,6 @@ This file lists open work only. When an item is finished, delete it here and in 
 
 | ID | Question | Blocks |
 |----|----------|--------|
-| Q3 | What library size should performance be tested against? | P2 priorities |
 | Q4 | Is a profiler (dotTrace, MiniProfiler) available in dev? | P2 priorities |
 
 ---
@@ -102,3 +90,4 @@ This file lists open work only. When an item is finished, delete it here and in 
 | 2026-12-19 | Scene title cleaner no longer cuts letters off ordinary titles (R26). |
 | 2026-12-19 | Frontend scripts went from 789 KB to 673 KB gzipped (R22). Stash import looks scenes up one by one and refreshes a studio at most once per run (R23). Removed the unused members and fields, 26 npm packages, the CSS toolchain and the frontend half of R17. Found R27 and R28. |
 | 2026-12-19 | A health check that throws no longer discards the results of the others, and an unreachable time service is ignored (R27). Removed `GET /siterip/torrent/files` and `POST /siterip/match` (R17), as decided by the maintainer. |
+| 2026-12-19 | Shared the site and JAV list state (S1), the progress services (S2) and the search progress polling (S3). Deleting a site no longer logs errors for each file (R28). Added an index for the default scene sort (R15): on a generated database with a site of 129,000 scenes, the first page went from 224 ms to 0.3 ms and page 600 from 7.6 s to 0.3 s. Loading the full scene order went from 0.24 s to 0.57 s. |
