@@ -19,9 +19,13 @@ namespace NzbDrone.Core.MediaCover
 
     public class MediaCoverProxy : IMediaCoverProxy
     {
+        private static readonly TimeSpan CleanupInterval = TimeSpan.FromHours(1);
+
         private readonly IHttpClient _httpClient;
         private readonly IConfigFileProvider _configFileProvider;
         private readonly ICached<string> _cache;
+
+        private DateTime _nextCleanup = DateTime.MinValue;
 
         public MediaCoverProxy(IHttpClient httpClient, IConfigFileProvider configFileProvider, ICacheManager cacheManager)
         {
@@ -41,7 +45,12 @@ namespace NzbDrone.Core.MediaCover
 
             _cache.Set(hash, url, TimeSpan.FromHours(24));
 
-            _cache.ClearExpired();
+            // Cleaning up scans the whole cache, which is too slow to do for every image of a large site
+            if (DateTime.UtcNow >= _nextCleanup)
+            {
+                _nextCleanup = DateTime.UtcNow + CleanupInterval;
+                _cache.ClearExpired();
+            }
 
             var fileName = Path.GetFileName(url);
             return _configFileProvider.UrlBase + @"/MediaCoverProxy/" + hash + "/" + fileName;
