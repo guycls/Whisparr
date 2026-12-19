@@ -48,10 +48,14 @@ const VIDEO_EXTENSIONS = [
   'm2ts'
 ];
 
-const TRAILING_QUALITY_REGEX = /(?:[\s\-:]+)?(?:4k|2160p|1080p|720p|480p|360p|540p|576p|1440p|fhd|hd|uhd|sd)$/i;
+const TRAILING_QUALITY_REGEX = /[\s\-:._]+(?:4k|2160p|1080p|720p|480p|360p|540p|576p|1440p|fhd|hd|uhd|sd)[\s\-:]*$/i;
 
+const ANY_EXTENSION = VIDEO_EXTENSIONS.join('|');
+const COMMON_EXTENSION = 'mp4|mkv|avi|wmv|mov|m4v|webm|mpg|mpeg|flv';
+
+// Titles can end in words that are also extensions (TS, Ty, Viv), so without a dot only the common formats are removed
 const TRAILING_EXTENSION_REGEX = new RegExp(
-  `\\.?(?:${VIDEO_EXTENSIONS.join('|')})$`,
+  `(?:\\.(?:${ANY_EXTENSION})|[\\s\\-:._]+(?:${COMMON_EXTENSION}))[\\s\\-:]*$`,
   'i'
 );
 
