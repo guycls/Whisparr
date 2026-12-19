@@ -20,8 +20,8 @@ todos:
   - id: p2-mediacover
     content: "P2: Cache-Control headers for media covers (R14)"
     status: pending
-  - id: p2-missing-labels
-    content: "P2 FE: Show the missing recent folder headers and SelectEpisode text (R31)"
+  - id: p2-missing-translations
+    content: "P2 FE: Add or replace the translation keys that are missing from en.json (R32)"
     status: pending
   - id: p2-rss-async
     content: "P2: Make RssSyncService async (R16)"
@@ -93,3 +93,4 @@ This file lists open work only. When an item is finished, delete it here and in 
 | 2026-12-19 | Shared the site and JAV list state (S1), the progress services (S2) and the search progress polling (S3). Deleting a site no longer logs errors for each file (R28). Added an index for the default scene sort (R15): on a generated database with a site of 129,000 scenes, the first page went from 224 ms to 0.3 ms and page 600 from 7.6 s to 0.3 s. Loading the full scene order went from 0.24 s to 0.57 s. |
 | 2026-12-19 | The site page no longer loads an extra first page, which also made it load the scene order twice (R24). SiteRip matching loads its own scenes, 5,000 at a time and without the filters of the scene list, and its scene picker shows at most 200 rows (R29): a generated site of 128,840 scenes took 26 requests and 9 s instead of about 5,150 requests. Registering image URLs no longer scans the whole cache each time (R13): all scenes of that site with images took 2.8 s, and had not finished after 300 s before. Found R30. |
 | 2026-12-19 | Clickable table rows and cells are real table rows and cells again instead of buttons, so they line up with their columns (R30). Checked in the SiteRip matching window, the log table and manual import. Found R31. |
+| 2026-12-19 | The recent folder list has column headers, and SiteRip matching says "Select a scene" instead of showing the raw key (R31). Found R32. |

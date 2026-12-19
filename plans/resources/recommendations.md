@@ -28,7 +28,7 @@ Confirmed by code review only, unless noted.
 | ID | Files | Problem | Fix |
 |----|-------|---------|-----|
 | R25 | `frontend/src/App/AppRoutes.tsx` | No route is lazy-loaded, so every page is downloaded on first load | `React.lazy` per route, starting with Settings |
-| R31 | `frontend/src/InteractiveImport/Folder/InteractiveImportSelectFolderModalContent.tsx:25`, `frontend/src/Episode/EpisodeSceneDetails.tsx` | Tested: the recent folder list has no column headers because its columns lack `isVisible`, and the SiteRip matching window shows the raw key `SelectEpisode` | Set `isVisible`, and add the missing key to `en.json` |
+| R32 | `src/NzbDrone.Core/Localization/Core/en.json` and the callers | Found by comparing every literal `translate('...')` key with `en.json`: 41 keys are missing, so the raw key is shown, for example `ToggleMonitoredSeriesUnmonitored`, `InstallMajorVersionUpdateMessage` and `FailedToLoadSitesFromApi`. Some callers may be unreachable | Add the text, or use an existing key; check first whether the caller is still used. Include keys built at runtime, which this check does not see |
 | R10 | `src/NzbDrone.Core/Download/TrackedDownloads/DownloadMonitoringService.cs` (`Refresh`) | Download clients are polled one after another | Poll in parallel with a timeout per client |
 | R11 | `DownloadMonitoringService.cs`, `TrackedDownloadService.cs` (`TrackDownload`) | Active downloads repeat all history and database work when nothing changed | Compare with the cached item and skip |
 | R12 | `src/NzbDrone.Core/ImportLists/ImportListSyncService.cs` (`ProcessListItems`) | Linear lookups per item; loads a whole series to monitor one episode | `HashSet`/`Dictionary`; query the single episode |
