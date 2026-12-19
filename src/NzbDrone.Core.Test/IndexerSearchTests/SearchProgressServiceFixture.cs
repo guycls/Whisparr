@@ -77,6 +77,16 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         }
 
         [Test]
+        public void should_not_track_progress_without_id()
+        {
+            Subject.ReportQuerying(null, "Indexer A", 2, 5);
+            Subject.Complete(null);
+
+            Subject.Get(null).Should().BeNull();
+            Mocker.GetMock<ILocalizationService>().Verify(v => v.GetLocalizedString(It.IsAny<string>()), Times.Never());
+        }
+
+        [Test]
         public void should_mark_complete()
         {
             const string searchId = "search-4";

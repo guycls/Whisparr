@@ -1,8 +1,8 @@
-using System;
 using NzbDrone.Common.Cache;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.Localization;
+using NzbDrone.Core.ProgressTracking;
 
 namespace NzbDrone.Core.IndexerSearch
 {
@@ -19,27 +19,19 @@ namespace NzbDrone.Core.IndexerSearch
         SearchProgress Get(string searchId);
     }
 
-    public class SearchProgressService : ISearchProgressService
+    public class SearchProgressService : ProgressTrackerBase<SearchProgress>, ISearchProgressService
     {
-        private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(2);
-
-        private readonly ICached<SearchProgress> _cache;
         private readonly ILocalizationService _localizationService;
 
         public SearchProgressService(ICacheManager cacheManager, ILocalizationService localizationService)
+            : base(cacheManager)
         {
-            _cache = cacheManager.GetCache<SearchProgress>(GetType());
             _localizationService = localizationService;
         }
 
         public void Start(string searchId)
         {
-            if (searchId.IsNullOrWhiteSpace())
-            {
-                return;
-            }
-
-            Update(searchId, new SearchProgress
+            Report(searchId, () => new SearchProgress
             {
                 Phase = "starting",
                 Message = _localizationService.GetLocalizedString("InteractiveSearchStatusStarting")
@@ -48,35 +40,20 @@ namespace NzbDrone.Core.IndexerSearch
 
         public void ReportPreparing(string searchId, SearchCriteriaBase criteria, int indexerCount)
         {
-            if (searchId.IsNullOrWhiteSpace())
-            {
-                return;
-            }
-
-            var message = GetPreparingMessage(criteria, indexerCount);
-
-            Update(searchId, new SearchProgress
+            Report(searchId, () => new SearchProgress
             {
                 Phase = "preparing",
-                Message = message,
+                Message = GetPreparingMessage(criteria, indexerCount),
                 IndexerCount = indexerCount
             });
         }
 
         public void ReportQuerying(string searchId, string indexerName, int completedIndexers, int totalIndexers)
         {
-            if (searchId.IsNullOrWhiteSpace())
-            {
-                return;
-            }
-
-            var template = _localizationService.GetLocalizedString("InteractiveSearchStatusQueryingIndexer");
-            var message = string.Format(template, indexerName, completedIndexers, totalIndexers);
-
-            Update(searchId, new SearchProgress
+            Report(searchId, () => new SearchProgress
             {
                 Phase = "querying",
-                Message = message,
+                Message = string.Format(_localizationService.GetLocalizedString("InteractiveSearchStatusQueryingIndexer"), indexerName, completedIndexers, totalIndexers),
                 IndexerCount = totalIndexers,
                 CompletedIndexers = completedIndexers
             });
@@ -84,18 +61,10 @@ namespace NzbDrone.Core.IndexerSearch
 
         public void ReportQueryingMany(string searchId, int inFlightCount, int completedIndexers, int totalIndexers)
         {
-            if (searchId.IsNullOrWhiteSpace())
-            {
-                return;
-            }
-
-            var template = _localizationService.GetLocalizedString("InteractiveSearchStatusQueryingIndexers");
-            var message = string.Format(template, inFlightCount, completedIndexers, totalIndexers);
-
-            Update(searchId, new SearchProgress
+            Report(searchId, () => new SearchProgress
             {
                 Phase = "querying",
-                Message = message,
+                Message = string.Format(_localizationService.GetLocalizedString("InteractiveSearchStatusQueryingIndexers"), inFlightCount, completedIndexers, totalIndexers),
                 IndexerCount = totalIndexers,
                 CompletedIndexers = completedIndexers
             });
@@ -103,30 +72,17 @@ namespace NzbDrone.Core.IndexerSearch
 
         public void ReportAggregating(string searchId, int releaseCount)
         {
-            if (searchId.IsNullOrWhiteSpace())
-            {
-                return;
-            }
-
-            var template = _localizationService.GetLocalizedString("InteractiveSearchStatusEvaluatingReleases");
-            var message = string.Format(template, releaseCount);
-
-            Update(searchId, new SearchProgress
+            Report(searchId, () => new SearchProgress
             {
                 Phase = "aggregating",
-                Message = message,
+                Message = string.Format(_localizationService.GetLocalizedString("InteractiveSearchStatusEvaluatingReleases"), releaseCount),
                 ReleaseCount = releaseCount
             });
         }
 
         public void ReportRanking(string searchId)
         {
-            if (searchId.IsNullOrWhiteSpace())
-            {
-                return;
-            }
-
-            Update(searchId, new SearchProgress
+            Report(searchId, () => new SearchProgress
             {
                 Phase = "ranking",
                 Message = _localizationService.GetLocalizedString("InteractiveSearchStatusRankingResults")
@@ -135,42 +91,7 @@ namespace NzbDrone.Core.IndexerSearch
 
         public void Complete(string searchId)
         {
-            if (searchId.IsNullOrWhiteSpace())
-            {
-                return;
-            }
-
-            var progress = Get(searchId) ?? new SearchProgress();
-
-            progress.Phase = "completed";
-            progress.IsComplete = true;
-            _cache.Set(searchId, progress, CacheTtl);
-        }
-
-        public void Fail(string searchId, string error)
-        {
-            if (searchId.IsNullOrWhiteSpace())
-            {
-                return;
-            }
-
-            Update(searchId, new SearchProgress
-            {
-                Phase = "failed",
-                IsComplete = true,
-                Error = error,
-                Message = error
-            });
-        }
-
-        public SearchProgress Get(string searchId)
-        {
-            if (searchId.IsNullOrWhiteSpace())
-            {
-                return null;
-            }
-
-            return _cache.Find(searchId);
+            ReportComplete(searchId);
         }
 
         private string GetPreparingMessage(SearchCriteriaBase criteria, int indexerCount)
@@ -199,11 +120,6 @@ namespace NzbDrone.Core.IndexerSearch
 
             var fallbackTemplate = _localizationService.GetLocalizedString("InteractiveSearchStatusSearchingEpisode");
             return string.Format(fallbackTemplate, indexerCount, criteria.Series?.Title);
-        }
-
-        private void Update(string searchId, SearchProgress progress)
-        {
-            _cache.Set(searchId, progress, CacheTtl);
         }
     }
 }
