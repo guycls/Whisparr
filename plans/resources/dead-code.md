@@ -1,120 +1,104 @@
-# Dead Code & Deprecation Catalog
+# Dead Code
 
-**Last updated:** 2026-08-05
+**Last updated:** 2026-12-19
+**Scope:** Code that is still in the repo and can be removed. Delete entries here once they are gone.
 
-Items identified for potential removal. **Do not remove deprecated API stubs until confirming no external consumers** (see decision D2 in main plan).
-
----
-
-## Confirmed dead / deprecated backend
-
-### 1. LanguageProfileController + LanguageProfileSchemaController
-
-| | |
-|---|---|
-| **Path** | `src/Whisparr.Api.V3/Profiles/Languages/LanguageProfileController.cs` |
-| | `src/Whisparr.Api.V3/Profiles/Languages/LanguageProfileSchemaController.cs` |
-| **Status** | `[Obsolete("Deprecated")]` — returns hardcoded "Deprecated" profile |
-| **Frontend refs** | None found (frontend uses `/language`, not `/languageprofile`) |
-| **Risk** | Low — but external *arr tools may still call |
-| **Action** | Remove after deprecation period; add to `ApiInfoResource.Deprecated` first |
-
-### 2. CheckForFinishedDownloadCommand
-
-| | |
-|---|---|
-| **Path** | `src/NzbDrone.Core/Download/CheckForFinishedDownloadCommand.cs` |
-| **Handler** | `DownloadMonitoringService.cs:163-166` — logs warning, calls `Refresh()` |
-| **Frontend refs** | None |
-| **Risk** | Low — 3rd-party apps may still send this command name |
-| **Action** | Remove command class + handler after logging review confirms no usage |
-
-### 3. ImportListExclusionController GET all (non-paged)
-
-| | |
-|---|---|
-| **Path** | `src/Whisparr.Api.V3/ImportLists/ImportListExclusionController.cs:36-42` |
-| **Status** | `[Obsolete("Deprecated")]` |
-| **Frontend refs** | Uses `/importlistexclusion/paged` (`importListExclusions.js:76`) |
-| **Risk** | Low |
-| **Action** | Remove obsolete GET action |
-
-### 4. EventAggregator commented debug block
-
-| | |
-|---|---|
-| **Path** | `src/NzbDrone.Core/Messaging/Events/EventAggregator.cs:56-71` (approx) |
-| **Status** | Commented thread-pool debug code |
-| **Risk** | None |
-| **Action** | Safe cleanup |
-
-### 5. MediaCoverController fallback TODO
-
-| | |
-|---|---|
-| **Path** | `src/Whisparr.Api.V3/MediaCovers/MediaCoverController.cs:36-37` |
-| **Status** | Commented legacy resized-image fallback |
-| **Duplicate** | Logic also in `MediaCoverMapper.cs` |
-| **Action** | Consolidate serving paths; remove duplicate |
+Method: the frontend list comes from the import graph, checked against webpack's bundled module list. The backend list comes from scanning compiled assemblies for references. "Verified" means the files were deleted in a scratch copy and everything still built.
 
 ---
 
-## Frontend → backend mismatches (potential dead frontend code)
+## 1. Files
 
-### 6. GET /delayprofile/schema
+The files verified as unused in the 2026-12-19 audit have been deleted.
 
-| | |
-|---|---|
-| **Frontend** | `frontend/src/Store/Actions/Settings/delayProfiles.js:66` |
-| **Backend** | **No endpoint exists** |
-| **Status** | Likely dead frontend call or never-implemented feature |
-| **Action** | Investigate (open question Q2): implement schema endpoint or remove fetch handler |
+**Do not delete** `LongPathSupport.cs` or `IpValidation.cs`. They look unused by class name, but the build fails without them.
+
+`src/NzbDrone.Common/Expansive/` (374 lines) is only used by tests, so it can go together with those tests.
 
 ---
 
-## Stub / placeholder code (keep for now)
+## 2. Unused SiteRip path (R17)
 
-| Item | Path | Notes |
-|------|------|-------|
-| UnknownCommand | `NzbDrone.Core/Messaging/Commands/UnknownCommand.cs` | Fallback for deserialized unknown commands — required |
-| LanguageProfileResource | `Whisparr.Api.V3/Profiles/Languages/LanguageProfileResource.cs` | Used by deprecated controllers |
-| ApiInfoResource.Deprecated | `Whisparr.Http/ApiInfoResource.cs` | Empty list — should list deprecated endpoints when removing |
+Matching now goes through `match/start` and `match/progress`. Nothing in the frontend dispatches the older path.
 
----
+| Side | Remove |
+|------|--------|
+| Frontend | `fetchTorrentFiles` and `matchSiteRipFiles` in `frontend/src/Store/Actions/siteRipActions.js` |
+| Backend | `GET torrent/files` and `POST match` in `src/Whisparr.Api.V3/SiteRip/SiteRipController.cs` |
 
-## Related resource files (not dead, but low traffic)
-
-| Item | Notes |
-|------|-------|
-| `GET /api/v3/system/routes` | Debug-only route graph |
-| `GET /feed/v3/calendar/Whisparr.ics` | External calendar subscription |
-| `POST /api/v3/release/push` | Webhook integration |
-| ParseController | Developer tool only |
-| AutoTaggingController | Low usage settings feature |
+Check for external callers before removing the endpoints.
 
 ---
 
-## Removal checklist
+## 3. Unused members (no production caller)
 
-When removing deprecated items:
+| Member | Notes |
+|--------|-------|
+| `QBittorrent.DownloadSiteRip` | |
+| `IQueueService.Remove` | |
+| `ISiteRipDownloadFileRepository.GetByEpisodeId` | |
+| `ISearchProgressService.Clear`, `ISiteRipMatchProgressService.Clear` | Entries expire on their own |
+| `ITpdbSceneClient.GetSceneUuid` | Tests only |
+| `EpisodeSearchQueryBuilder.GetDefaultQuery` | Tests only |
+| `EpisodeRepository.FindOneByAirDate` | Private |
+| `EpisodeSearchService.IsMonitored` | Private |
+| `NewznabRequestGenerator.FormatDate`, `SupportsAggregatedIdSearch` | Private |
+| `QueueController.GetTrackedDownload` | Private |
+| `INotificationFactory.OnUpgradeEnabled`, `OnEpisodeFileDeleteForUpgradeEnabled` | The settings still work; `NotificationService` checks them directly |
+| `refreshSeriesDetailsUnifiedGrid` in `seriesDetailsActions.js` | Also its handler and the `reconcile` branch |
+| `fetchDelayProfileSchema` in `Settings/delayProfiles.js` | Calls an endpoint that does not exist |
+| `setJavSeriesPosterOption`, `setJavSeriesOverviewOption` | Not dispatched anywhere; fold into S1 |
 
-1. [ ] Search GitHub/issues for external references
-2. [ ] Add endpoint to `ApiInfoResource.Deprecated` for one release cycle
-3. [ ] Remove controller/handler code
-4. [ ] Remove associated tests
-5. [ ] Remove frontend calls if any
-6. [ ] Update API catalog resource file
+### Fields that are assigned but never read
+
+Mostly constructor parameters that can be dropped.
+
+- `AppFolderFactory`: `_startupContext`, `_diskTransferService`
+- `GithubUpdatePackageProvider`: `_platformInfo`, `_analyticsService`, `_mainDatabase`
+- `InstallUpdateService`: `_osInfo`
+- `RefreshSeriesService`: `_autoTaggingService`
+- `ProviderStatusServiceBase`: `_logger`
+- `TorrentMetadataService`: `_logger`
+- `ReleaseProfileService`: `_logger`
+- `Parser`: `AnimeReleaseGroupRegex`, `SpecialEpisodeWordRegex`
+- `FileNameBuilder`: `EpisodeRegex`, `SeasonRegex`
+- `FileNameSampleService`: `_episode2`, `_episode3`
+- `WebhookBase`: `_localizationService`
+- `MailgunProxy`: `_logger`
+- `MediaFileService`: `_logger`
+- `IndexerBase`: `_parsingService`
+- `RssParser`: `ReplaceEntities`
+- `RssSyncService`: `_indexerStatusService`, `_indexerFactory`
+- `TorrentRssParserFactory`: `_logger`
+- `NewznabRequestGenerator`: `_logger`
+- `ImportListBase`: `_configService`, `_parsingService`
+- `OtherExtraFileRenamer`: `_logger`, `_seriesService`
+- `DownloadEventHub`: `_configService`
+- `FloodProxy`: `_logger`
+- `AcceptableSizeSpecification`: `_episodeService`
+- `BlockedIndexerSpecification`: `_logger`
+- `MigrationController`: `_migrationLoggerProvider`
+- `ConfigFileProvider`: `HiddenCharacterRegex`
+- `MakeDatabaseBackup`: `_logger`
+- `LoggingMiddleware`: `_errorHandler`
+- `RequestExtensions`: `VALID_SORT_KEYS`, `EXCLUDED_KEYS`
 
 ---
 
-## Estimated LOC savings
+## 4. npm packages (not yet tested)
 
-| Item | Est. lines |
-|------|------------|
-| LanguageProfile controllers + resources | ~120 |
-| CheckForFinishedDownload command + handler | ~15 |
-| ImportListExclusion obsolete GET | ~10 |
-| EventAggregator comments | ~15 |
-| **Total** | ~160 |
+Nothing in the source or webpack config uses these. Remove them in one commit, then run `yarn install`, `yarn lint`, `yarn typecheck` and `yarn build`.
 
-Small but reduces maintenance surface and confusion for future agents.
+- **Runtime:** `element-class`, `normalize.css`, `react-addons-shallow-compare`, `react-autosuggest`, `react-focus-lock`, `react-slider` (also its entry in `frontend/typings/Globals.d.ts`), `react-tabs`, and `react-custom-scrollbars-2`
+- **CSS and build tools left from before Material UI:** `autoprefixer`, `css-loader`, `css-modules-typescript-loader`, `loader-utils`, `mini-css-extract-plugin`, `postcss`, `postcss-color-function`, `postcss-loader`, `postcss-mixins`, `postcss-nested`, `postcss-simple-vars`, `postcss-url`, `style-loader`, `stylelint`, `stylelint-order`, `ts-loader`, `typescript-plugin-css-modules`
+- **Related config:** `frontend/build/webpack/css-variables-loader.js`, `frontend/.stylelintrc`, the `typescript-plugin-css-modules` entry in `frontend/tsconfig.json`, and the Stylelint step in `build.sh`, which calls yarn scripts that no longer exist
+
+**Keep:** `@emotion/*` (needed by Material UI), `react-router`, `react-async-script` and `react-dnd-touch-backend` (used by other packages).
+
+---
+
+## 5. Small cleanups
+
+- Commented-out thread pool debug block in `src/NzbDrone.Core/Messaging/Events/EventAggregator.cs`
+- Fallback for missing resized images, marked TODO, in `src/Whisparr.Api.V3/MediaCovers/MediaCoverController.cs`
+- 297 of 1,887 keys in `en.json` have no text match in the code. Many are notification and download client labels that may be wired up by upstream later, so this is low priority.

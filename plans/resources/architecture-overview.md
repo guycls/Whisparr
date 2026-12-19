@@ -1,6 +1,6 @@
 # Backend Architecture Overview
 
-**Last updated:** 2026-08-05 (post-P0)
+**Last updated:** 2026-12-19
 
 ## Project structure
 

@@ -1,249 +1,70 @@
-# Performance Recommendations
+# Recommendations
 
-**Last updated:** 2026-08-05  
-**Method:** Static code-path analysis (not runtime profiling)  
-**Implementation status:** P0 complete (R1–R4); P2 stats linking bundled with R1
+**Last updated:** 2026-12-19
+**Scope:** Open items only. R numbers are stable and not reused, so gaps are finished or dropped items.
 
-Impact ratings assume **large libraries** (100–1000+ series) and **active download workflows**.
-
----
-
-## Implemented (2026-08-05)
-
-| ID | Recommendation | Files |
-|----|----------------|-------|
-| R1 | Series statistics cache + O(n²) linking fix | `SeriesStatisticsService.cs`, `SeriesStatisticsRepository.cs`, `SeriesController.cs` |
-| R2 | Cover URL mtime cache | `MediaCoverService.cs` |
-| R3 | Queue status snapshot | `QueueStatusService.cs`, `QueueStatusSnapshot.cs`, `PendingReleaseService.cs`, `QueueStatusController.cs` |
-| R4 | SiteRip DB indexes | `219_add_siterip_indexes.cs`, `SiteRipDownloadRepository.cs`, `SiteRipDownloadService.cs` |
+Each item says how it was confirmed: **tested** (reproduced or measured) or **code review** (read, not profiled).
 
 ---
 
-## P0 — Critical ~~(implement first)~~ DONE
+## P1: Significant
 
-### R1. Cache series statistics — **IMPLEMENTED**
+### R22. Frontend bundle size
 
-| | |
-|---|---|
-| **Status** | Done 2026-08-05 |
-| **Impact** | HIGH |
-| **Area** | API — `GET /api/v3/series` |
-| **Files** | `src/NzbDrone.Core/SeriesStats/SeriesStatisticsService.cs` |
-| | `src/NzbDrone.Core/SeriesStats/SeriesStatisticsRepository.cs` |
-| | `src/Whisparr.Api.V3/Series/SeriesController.cs` |
-| **Was** | Every series list request ran two grouped aggregate queries over all Episodes and EpisodeFiles. |
-| **Done** | `ICacheManager` cache with invalidation on `EpisodeImportedEvent`, `EpisodeFileDeletedEvent`, `EpisodeFileAddedEvent`, `SeriesDeletedEvent`. Dictionary-based linking in repository + controller. |
+Measured on production builds, all scripts, gzipped. Savings are cumulative.
 
-### R2. Remove sync disk I/O from cover URL generation — **IMPLEMENTED**
+| Step | Total |
+|------|-------|
+| Today | 789 KB |
+| Skip moment locale files (136 files, never selected) with webpack's `IgnorePlugin` | About 733 KB |
+| Import `@microsoft/signalr` instead of `@microsoft/signalr/dist/browser/signalr.js` in `frontend/src/Components/SignalRConnector.js` | 677 KB |
 
-| | |
-|---|---|
-| **Status** | Done 2026-08-05 |
-| **Impact** | HIGH |
-| **Area** | API — series list, episode pages |
-| **Files** | `src/NzbDrone.Core/MediaCover/MediaCoverService.cs` |
-| **Was** | `ConvertToLocalUrls` called `FileExists` + `FileGetLastWrite` per cover per series on every list fetch. |
-| **Done** | In-memory mtime cache (`ICached<long?>`) keyed by `(seriesId, coverType)`; invalidated on cover download and series delete. |
-
-### R3. Cache queue status counts — **IMPLEMENTED**
-
-| | |
-|---|---|
-| **Status** | Done 2026-08-05 |
-| **Impact** | HIGH |
-| **Area** | API — `GET /api/v3/queue/status`, SignalR broadcast |
-| **Files** | `src/NzbDrone.Core/Queue/QueueStatusService.cs` |
-| | `src/NzbDrone.Core/Download/Pending/PendingReleaseService.cs` (`GetPendingQueueCount`) |
-| | `src/Whisparr.Api.V3/Queue/QueueStatusController.cs` |
-| **Was** | Every status GET and debounced broadcast called `GetPendingQueue()` — full pending release rebuild. |
-| **Done** | `QueueStatusSnapshot` refreshed on `QueueUpdatedEvent` / `PendingReleasesUpdatedEvent`; lightweight pending count via unique episode IDs. |
-
-### R4. Add SiteRip DB indexes — **IMPLEMENTED**
-
-| | |
-|---|---|
-| **Status** | Done 2026-08-05 |
-| **Impact** | HIGH |
-| **Area** | Queue — download monitoring (every 1 min) |
-| **Files** | `src/NzbDrone.Core/Datastore/Migration/219_add_siterip_indexes.cs` |
-| | `src/NzbDrone.Core/SiteRip/SiteRipDownloadRepository.cs` |
-| | `src/NzbDrone.Core/SiteRip/SiteRipDownloadService.cs` |
-| **Was** | No indexes; case-insensitive OR lookup caused table scans. |
-| **Done** | Migration 219: indexes on `DownloadId`, `SiteRipDownloadId`, composite `(SiteRipDownloadId, Imported)`; backfill lowercase; normalized insert. |
-
----
-
-## P1 — Significant
+The SignalR step was measured with a webpack alias. Check that live updates still work after changing the import.
 
 ### R5. Share RSS snapshot between sync and API
 
 | | |
 |---|---|
-| **Impact** | HIGH (when RSS tab used) |
-| **Area** | API + Queue |
-| **Files** | `src/Whisparr.Api.V3/Indexers/ReleaseController.cs` (GetRss) |
+| **Confirmed** | Code review |
+| **Files** | `src/Whisparr.Api.V3/Indexers/ReleaseController.cs` (`GetRss`) |
 | | `src/NzbDrone.Core/Indexers/RssSyncService.cs` |
-| **Problem** | `GET /release` with no search params re-fetches RSS and runs full decision pipeline on HTTP thread, duplicating scheduled RssSync work. |
-| **Fix** | Cache last RSS sync results with timestamp; return cached if fresh (< interval). Return 409 or stale indicator if sync in progress. |
+| **Problem** | `GET /release` with no search params fetches every RSS feed and runs the full decision pipeline during the request, repeating the scheduled sync. |
+| **Fix** | Keep the last sync result with a timestamp and return it while fresh. |
 
-### R6. Batch SiteRip DB lookups
-
-| | |
-|---|---|
-| **Impact** | HIGH (SiteRip users) |
-| **Area** | Queue rebuild |
-| **Files** | `src/NzbDrone.Core/Queue/QueueService.cs:87-110` |
-| | `src/NzbDrone.Core/SiteRip/SiteRipImportService.cs` |
-| **Problem** | Per trackable download: `FindByDownloadId`, `GetPendingFiles`, `FindEpisodes` — N+1 pattern every ~1 min. |
-| **Fix** | Pre-load all SiteRip downloads + pending files for current tracked download IDs in 2-3 queries; build lookup dictionaries. |
-
-### R7. Throttle qBittorrent file list polling
+### R23. Stash full import reloads the studio for every scene
 
 | | |
 |---|---|
-| **Impact** | HIGH (SiteRip users) |
-| **Area** | Queue — ProcessMonitoredDownloads |
-| **Files** | `src/NzbDrone.Core/SiteRip/SiteRipImportService.cs:74-85` |
-| **Problem** | `GetTorrentFileList` called every minute per active SiteRip download. |
-| **Fix** | Cache file completion bitmap; poll every N minutes or on download progress change threshold. |
-
-### R8. Narrow HealthCheckService event subscription
-
-| | |
-|---|---|
-| **Impact** | MEDIUM-HIGH |
-| **Area** | Event system (global) |
-| **Files** | `src/NzbDrone.Core/HealthCheck/HealthCheckService.cs:24, 165-229` |
-| **Problem** | `IHandleAsync<IEvent>` receives every domain event. Each triggers grace-period check + dictionary lookup even when no health check is registered for that event type. |
-| **Fix** | Replace with explicit `IHandleAsync<T>` for each event type in `_eventDrivenHealthChecks` dictionary. Or filter in handler: early return if event type not in map. |
-
-### R9. Indexed quality columns for episode filter
-
-| | |
-|---|---|
-| **Impact** | HIGH (when quality filter active) |
-| **Area** | API — `GET /episode/paged` |
-| **Files** | `src/NzbDrone.Core/Tv/EpisodeQualityFilter.cs:54-62` |
-| **Problem** | `EpisodeFiles.Quality LIKE '%"resolution":1080%'` prevents index use. |
-| **Fix** | Add `QualityResolution`, `QualitySource` columns to EpisodeFiles (populated on insert/update) with composite index `(SeriesId, QualityResolution)`. |
+| **Confirmed** | Code review |
+| **Files** | `src/NzbDrone.Core/Notifications/Stash/StashFullImportService.cs:506` (`FindEpisode`) |
+| **Problem** | Loads all of a studio's episodes to find one by `TvdbId`, for every Stash scene. |
+| **Fix** | Query by series and `TvdbId`, or cache a lookup per studio and clear it after a studio refresh. `ImportScene` also passes 8 arguments around; a run-state object would tidy that up. |
 
 ---
 
-## P2 — Incremental
+## P2: Incremental
 
-### R10. Parallel download client polling
+Confirmed by code review only, unless noted.
 
-| | |
-|---|---|
-| **Impact** | MEDIUM |
-| **Files** | `src/NzbDrone.Core/Download/TrackedDownloads/DownloadMonitoringService.cs:70-94` |
-| **Problem** | Sequential `GetItems()` per client; network-bound. |
-| **Fix** | `Task.WhenAll` with per-client timeout. |
-
-### R11. Skip unchanged download tracking
-
-| | |
-|---|---|
-| **Impact** | MEDIUM |
-| **Files** | `DownloadMonitoringService.cs:106-109`, `TrackedDownloadService.cs:135-143` |
-| **Problem** | Full history/DB path even when hash/size/status unchanged. |
-| **Fix** | Compare to cached TrackedDownload state; skip TrackDownload if unchanged. |
-
-### R12. ImportListSyncService lookup optimization
-
-| | |
-|---|---|
-| **Impact** | MEDIUM |
-| **Files** | `src/NzbDrone.Core/ImportLists/ImportListSyncService.cs:94, 110, 119, 126-130` |
-| **Problem** | O(n) `Any`/`SingleOrDefault`/`Where` per item; loads all episodes for single-episode monitor flip. |
-| **Fix** | `HashSet<int>` for existing IDs; `Dictionary` for exclusions and import lists; query single episode by TvdbId. |
-
-### R13. MediaCoverProxy cache sweep
-
-| | |
-|---|---|
-| **Impact** | MEDIUM |
-| **Files** | `src/NzbDrone.Core/MediaCover/MediaCoverProxy.cs:44` |
-| **Problem** | `_cache.ClearExpired()` on every `RegisterUrl` call during episode paged load. |
-| **Fix** | Periodic background sweep or lazy sweep every N registrations. |
-
-### R14. MediaCover Cache-Control headers
-
-| | |
-|---|---|
-| **Impact** | MEDIUM |
-| **Files** | `src/Whisparr.Api.V3/MediaCovers/MediaCoverController.cs:33-46` |
-| **Problem** | `FileExists` + `GetFileSize` per image request; no browser caching. |
-| **Fix** | `Cache-Control: public, max-age=86400`; use ETag/Last-Modified from file mtime. |
-
-### R15. Episode paged index for default sort
-
-| | |
-|---|---|
-| **Impact** | MEDIUM |
-| **Files** | `src/NzbDrone.Core/Tv/EpisodeRepository.cs` |
-| **Problem** | Default sort on `AirDateUtc`; existing index is `(SeriesId, AirDate)`. |
-| **Fix** | Migration: index `(SeriesId, AirDateUtc DESC)`. |
-
-### R16. RssSyncService async
-
-| | |
-|---|---|
-| **Impact** | LOW-MEDIUM |
-| **Files** | `src/NzbDrone.Core/Indexers/RssSyncService.cs:70` |
-| **Problem** | `Sync().GetAwaiter().GetResult()` blocks scheduler thread. |
-| **Fix** | Async command handler if framework supports it. |
-
-### R17. SiteRip sync match endpoint
-
-| | |
-|---|---|
-| **Impact** | MEDIUM |
-| **Files** | `src/Whisparr.Api.V3/SiteRip/SiteRipController.cs:161-186` |
-| **Problem** | `POST /match` runs `Parallel.ForEach` on HTTP thread. |
-| **Fix** | Deprecate sync endpoint; route all clients to `match/start` + progress poll. |
-
-### R18. Diff-based queue rebuild
-
-| | |
-|---|---|
-| **Impact** | MEDIUM |
-| **Files** | `src/NzbDrone.Core/Queue/QueueService.cs:157-165` |
-| **Problem** | Full `_queue` rebuild + event publish every refresh. |
-| **Fix** | Compare previous/new; only publish if changed. |
+| ID | Files | Problem | Fix |
+|----|-------|---------|-----|
+| R24 | `frontend/src/Series/Details/SeriesDetailsConnector.js:443-460` | The unified grid loads scene order and visible pages, but a first page is fetched too | Remove it after moving the remaining readers of `unifiedGrid.items`: `useEpisode`, `InteractiveSearchConnector`, `getSeriesDetailsSelectableEpisodes`, `SiteRipMatchingView` |
+| R25 | `frontend/src/App/AppRoutes.tsx` | No route is lazy-loaded, so every page is downloaded on first load | `React.lazy` per route, starting with Settings |
+| R10 | `src/NzbDrone.Core/Download/TrackedDownloads/DownloadMonitoringService.cs` (`Refresh`) | Download clients are polled one after another | Poll in parallel with a timeout per client |
+| R11 | `DownloadMonitoringService.cs`, `TrackedDownloadService.cs` (`TrackDownload`) | Active downloads repeat all history and database work when nothing changed | Compare with the cached item and skip |
+| R12 | `src/NzbDrone.Core/ImportLists/ImportListSyncService.cs` (`ProcessListItems`) | Linear lookups per item; loads a whole series to monitor one episode | `HashSet`/`Dictionary`; query the single episode |
+| R13 | `src/NzbDrone.Core/MediaCover/MediaCoverProxy.cs:44` | Clears expired entries on every `RegisterUrl` call | Sweep periodically |
+| R14 | `src/Whisparr.Api.V3/MediaCovers/MediaCoverController.cs` | Disk checks per image and no cache headers set here | `Cache-Control` plus `Last-Modified` from the file |
+| R15 | New migration | Default sort is `AirDateUtc`; the existing index is `(SeriesId, AirDate)` | Index `(SeriesId, AirDateUtc)` |
+| R16 | `src/NzbDrone.Core/Indexers/RssSyncService.cs:70` | Blocks a command worker thread on async work | Async handler, if the command framework allows it |
+| R18 | `src/NzbDrone.Core/Queue/QueueService.cs` (`Handle`) | Publishes `QueueUpdatedEvent` on every refresh | Publish only when the queue changed |
 
 ---
 
-## API-specific quick reference
+## Simplifications
 
-| Endpoint | Primary file | Status | Top issue |
-|----------|-------------|--------|-----------|
-| GET /series | SeriesController.cs | Improved | Full library load; stats + cover mtime cached |
-| GET /episode/paged | EpisodeController.cs | Open | Quality JSON LIKE filter |
-| GET /queue/status | QueueStatusController.cs | **Fixed** | Snapshot via QueueStatusService |
-| GET /health | HealthController.cs | Open | Global event handler expensive |
-| GET /release | ReleaseController.cs | Open | RSS re-fetch on HTTP thread |
-| GET /mediacover | MediaCoverController.cs | Open | Disk stat per request |
-| SiteRip * | SiteRipController.cs | Partial | Indexes done; batch DB + sync match remain |
-
-## Queue-specific quick reference
-
-| Task | Primary file | Status | Top issue |
-|------|-------------|--------|-----------|
-| DownloadMonitoring | DownloadMonitoringService.cs | Partial | Indexed SiteRip lookup; sequential I/O remains |
-| DownloadProcessing | DownloadProcessingService.cs | Open | SiteRip qBittorrent poll every cycle |
-| RssSync | RssSyncService.cs | Open | Full fetch + duplicate with API |
-| HealthCheck | HealthCheckService.cs | Open | IHandleAsync<IEvent> global |
-| QueueService | QueueService.cs | Partial | SiteRip N+1 still present; status counts fixed |
-| ImportListSync | ImportListSyncService.cs | Open | O(n) lookups |
-
----
-
-## Validation checklist (before/after)
-
-- [ ] Measure `GET /series` latency with 100, 500, 1000 series (P0 — not yet profiled)
-- [ ] Measure `GET /queue/status` during active downloads + pending releases (P0 — not yet profiled)
-- [ ] Profile download monitoring cycle duration with 2+ clients + SiteRip
-- [ ] Confirm episode paged with quality filter on large series
-- [x] Verify SiteRip lookup uses indexes after migration 219 (code complete; runtime query plan TBD)
-- [x] Solution builds (`dotnet build src/Whisparr.sln`)
+| ID | Files | Duplication | Suggestion |
+|----|-------|-------------|------------|
+| S1 | `frontend/src/Store/Actions/javSeriesIndexActions.js` (341 lines), `seriesIndexActions.js` | Same file apart from section names and the newer card size code | One factory that takes the section name |
+| S2 | `src/NzbDrone.Core/IndexerSearch/SearchProgressService.cs`, `src/NzbDrone.Core/SiteRip/SiteRipMatchProgressService.cs` | Same cache, guards and start/complete/fail/get logic | Shared generic base class |
+| S3 | `frontend/src/Store/Actions/releaseActions.js`, `siteRipActions.js` | Same search progress polling code | Shared polling helper |

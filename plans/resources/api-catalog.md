@@ -1,6 +1,6 @@
 # API Endpoint Catalog
 
-**Last updated:** 2026-08-05  
+**Last updated:** 2026-12-19
 **Total:** ~155 HTTP routes across 60+ controllers
 
 **Frequency legend:** **High** = every session / SignalR-driven / sidebar; **Medium** = feature pages; **Low** = admin / external / deprecated
@@ -132,7 +132,7 @@
 | Method | Route | Freq | Perf notes |
 |--------|-------|------|------------|
 | GET | `/` | High | By seriesId/season/ids |
-| GET | `/paged` | **High** | Server-paged; quality filter uses JSON LIKE |
+| GET | `/paged` | **High** | Server-paged |
 | GET | `/filterBounds` | Medium | Max runtime for filter UI |
 | PUT | `/{id}` | Medium | Set monitored |
 | PUT | `/monitor` | Medium | Batch monitored |
@@ -208,7 +208,7 @@
 
 ## SiteRip (Whisparr-specific)
 
-DB lookups indexed (migration 219). Remaining: batch N+1 in `QueueService`, qBittorrent throttle (P1).
+Open work: R17 (unused sync match path).
 
 ### SiteRipController — `/api/v3/siterip`
 
@@ -216,10 +216,10 @@ DB lookups indexed (migration 219). Remaining: batch N+1 in `QueueService`, qBit
 |--------|-------|------|------------|
 | GET | `/search` | Medium | Loads all episodes for series |
 | GET | `/search/progress/{searchId}` | Medium | 500ms poll |
-| GET | `/torrent/files` | Medium | Blocking indexer HTTP |
+| GET | `/torrent/files` | Unused | No frontend caller (R17) |
 | POST | `/match/start` | Medium | Async (preferred) |
 | GET | `/match/progress/{matchId}` | Medium | 500ms poll |
-| POST | `/match` | Medium | **Sync — blocks HTTP thread** |
+| POST | `/match` | Unused | Sync, no frontend caller (R17) |
 | POST | `/grab` | Medium | Grab selected files |
 
 ---
@@ -270,13 +270,6 @@ Indexer, DownloadClient, ImportList, Notification, Metadata — each provides:
 
 QualityProfile, ReleaseProfile, DelayProfile, CustomFormat, AutoTagging — standard REST + schema endpoints (Medium/Low)
 
-### Deprecated
-
-| Controller | Route | Freq | Notes |
-|------------|-------|------|-------|
-| LanguageProfileController | `/api/v3/languageprofile` | Low | Returns hardcoded "Deprecated" |
-| LanguageProfileSchemaController | `/api/v3/languageprofile/schema` | Low | Stub |
-
 ### Config controllers
 
 Host, UI, MediaManagement, Naming (+ `/examples`), Indexer, DownloadClient, MetadataSource — `GET/PUT` (Medium)
@@ -294,7 +287,7 @@ Host, UI, MediaManagement, Naming (+ `/examples`), Indexer, DownloadClient, Meta
 | TagController, TagDetailsController | `/api/v3/tag` | High/Medium |
 | CustomFilterController | `/api/v3/customfilter` | Medium |
 | MissingController, CutoffController | `/api/v3/wanted/*` | Medium |
-| ImportListExclusionController | `/api/v3/importlistexclusion` | Medium (use `/paged`) |
+| ImportListExclusionController | `/api/v3/importlistexclusion` | Medium (list is `/paged` only) |
 
 ---
 
@@ -302,7 +295,7 @@ Host, UI, MediaManagement, Naming (+ `/examples`), Indexer, DownloadClient, Meta
 
 | Frontend call | Backend | Status |
 |---------------|---------|--------|
-| `GET /delayprofile/schema` | Not found | **Missing endpoint** — see open question Q2 in main plan |
+| `GET /delayprofile/schema` | Not found | **Missing endpoint**; the frontend action is never dispatched, see dead-code.md |
 
 ---
 

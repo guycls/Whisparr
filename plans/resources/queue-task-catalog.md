@@ -1,7 +1,6 @@
 # Queue Task & Event Handler Catalog
 
-**Last updated:** 2026-08-05  
-**Note:** SiteRip `DownloadId` lookups indexed via migration 219 (2026-08-05)
+**Last updated:** 2026-12-19
 
 ## Scheduler infrastructure
 
@@ -80,7 +79,6 @@ Defined in `TaskManager.Handle(ApplicationStartedEvent)` — `src/NzbDrone.Core/
 | ClearBlocklistCommand | Manual | BlocklistService |
 | ResetApiKeyCommand / ResetQualityDefinitionsCommand | Manual | Config services |
 | ShutdownCommand / RestartCommand | Manual | LifecycleService |
-| CheckForFinishedDownloadCommand | **Deprecated** 3rd-party | DownloadMonitoringService (logs warning) |
 | TestCommand / UnknownCommand | Internal | Fallback executors |
 
 ---
@@ -145,8 +143,8 @@ Scheduler (30s poll)
       → TrackDownload per item [history DB queries]
       → TrackedDownloadService.UpdateTrackable()
       → Publish TrackedDownloadRefreshedEvent
-          → QueueService.Handle() [full rebuild; SiteRip N+1 on pending files — P1]
-          → QueueStatusService.Handle() [snapshot refresh — P0 done]
+          → QueueService.Handle() [full rebuild; one qBittorrent call per SiteRip download]
+          → QueueStatusService.Handle() [snapshot refresh]
           → QueueStatusController debounced broadcast
       → Push ProcessMonitoredDownloadsCommand
   → DownloadProcessingService.Execute()
