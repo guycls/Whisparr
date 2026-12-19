@@ -150,13 +150,21 @@ namespace NzbDrone.Core.Queue
 
         public void Handle(TrackedDownloadRefreshedEvent message)
         {
-            _queue = message.TrackedDownloads
+            var queue = message.TrackedDownloads
                 .Where(t => t.IsTrackable)
                 .OrderBy(c => c.DownloadItem.RemainingTime)
                 .SelectMany(MapQueue)
                 .ToList();
 
-            _eventAggregator.PublishEvent(new QueueUpdatedEvent());
+            var hasChanged = !queue.SequenceEqual(_queue, QueueContentComparer.Instance);
+
+            _queue = queue;
+
+            // Each event makes every open browser tab load the queue again
+            if (hasChanged)
+            {
+                _eventAggregator.PublishEvent(new QueueUpdatedEvent());
+            }
         }
     }
 }

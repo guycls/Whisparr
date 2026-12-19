@@ -7,6 +7,7 @@ using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.TrackedDownloads;
+using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Queue;
 using NzbDrone.Core.SiteRip;
@@ -284,6 +285,75 @@ namespace NzbDrone.Core.Test.QueueTests
 
             queue.Should().HaveCount(2);
             queue.Select(q => q.Episode.Id).Should().BeEquivalentTo(new[] { 100, 101 });
+        }
+
+        private void GivenKnownQueue()
+        {
+            Subject.Handle(new TrackedDownloadRefreshedEvent(new List<TrackedDownload>()));
+            Subject.Handle(new TrackedDownloadRefreshedEvent(_trackedDownloads));
+
+            Mocker.GetMock<IEventAggregator>().Invocations.Clear();
+        }
+
+        private void VerifyQueueUpdated(Times times)
+        {
+            Mocker.GetMock<IEventAggregator>()
+                  .Verify(v => v.PublishEvent(It.IsAny<QueueUpdatedEvent>()), times);
+        }
+
+        [Test]
+        public void should_not_publish_if_queue_is_unchanged()
+        {
+            GivenKnownQueue();
+
+            Subject.Handle(new TrackedDownloadRefreshedEvent(_trackedDownloads));
+
+            VerifyQueueUpdated(Times.Never());
+        }
+
+        [Test]
+        public void should_publish_if_progress_changed()
+        {
+            GivenKnownQueue();
+
+            _trackedDownloads.First().DownloadItem.RemainingSize -= 1;
+            Subject.Handle(new TrackedDownloadRefreshedEvent(_trackedDownloads));
+
+            VerifyQueueUpdated(Times.Once());
+        }
+
+        [Test]
+        public void should_publish_if_state_changed()
+        {
+            GivenKnownQueue();
+
+            _trackedDownloads.First().State = TrackedDownloadState.ImportPending;
+            Subject.Handle(new TrackedDownloadRefreshedEvent(_trackedDownloads));
+
+            VerifyQueueUpdated(Times.Once());
+        }
+
+        [Test]
+        public void should_publish_if_message_changed()
+        {
+            _trackedDownloads.First().Warn("First");
+            GivenKnownQueue();
+
+            _trackedDownloads.First().Warn("Second");
+            Subject.Handle(new TrackedDownloadRefreshedEvent(_trackedDownloads));
+
+            VerifyQueueUpdated(Times.Once());
+        }
+
+        [Test]
+        public void should_publish_if_download_was_removed()
+        {
+            GivenKnownQueue();
+
+            Subject.Handle(new TrackedDownloadRefreshedEvent(new List<TrackedDownload>()));
+
+            VerifyQueueUpdated(Times.Once());
+            Subject.GetQueue().Should().BeEmpty();
         }
     }
 }
