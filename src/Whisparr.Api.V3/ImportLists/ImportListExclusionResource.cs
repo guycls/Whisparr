@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using NzbDrone.Core.ImportLists.Exclusions;
 using Whisparr.Http.REST;
 
@@ -41,11 +39,6 @@ namespace Whisparr.Api.V3.ImportLists
                 TvdbId = resource.TvdbId,
                 Title = resource.Title
             };
-        }
-
-        public static List<ImportListExclusionResource> ToResource(this IEnumerable<ImportListExclusion> filters)
-        {
-            return filters.Select(ToResource).ToList();
         }
     }
 }

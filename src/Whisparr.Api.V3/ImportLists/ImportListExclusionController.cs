@@ -33,14 +33,6 @@ namespace Whisparr.Api.V3.ImportLists
             return _importListExclusionService.Get(id).ToResource();
         }
 
-        [HttpGet]
-        [Produces("application/json")]
-        [Obsolete("Deprecated")]
-        public List<ImportListExclusionResource> GetImportListExclusions()
-        {
-            return _importListExclusionService.All().ToResource();
-        }
-
         [HttpGet("paged")]
         [Produces("application/json")]
         public PagingResource<ImportListExclusionResource> GetImportListExclusionsPaged([FromQuery] PagingRequestResource paging)
