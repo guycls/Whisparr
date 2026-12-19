@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using NLog;
 using NzbDrone.Common.Extensions;
 
 namespace NzbDrone.Core.Profiles.Releases
@@ -20,12 +19,10 @@ namespace NzbDrone.Core.Profiles.Releases
     public class ReleaseProfileService : IReleaseProfileService
     {
         private readonly IRestrictionRepository _repo;
-        private readonly Logger _logger;
 
-        public ReleaseProfileService(IRestrictionRepository repo, Logger logger)
+        public ReleaseProfileService(IRestrictionRepository repo)
         {
             _repo = repo;
-            _logger = logger;
         }
 
         public List<ReleaseProfile> All()

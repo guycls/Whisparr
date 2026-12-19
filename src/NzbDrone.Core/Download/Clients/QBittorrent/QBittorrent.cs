@@ -851,13 +851,6 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
             }
         }
 
-        public async Task<string> DownloadSiteRip(RemoteEpisode remoteEpisode, IIndexer indexer, IEnumerable<int> wantedFileIndices)
-        {
-            var downloadId = await EnsureSiteRipTorrentAdded(remoteEpisode, indexer);
-            ApplySiteRipFileSelection(downloadId, wantedFileIndices);
-            return downloadId;
-        }
-
         private async Task<string> TryResolveExistingTorrentHash(RemoteEpisode remoteEpisode, IIndexer indexer)
         {
             var candidates = new List<string>();

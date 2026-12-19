@@ -20,8 +20,6 @@ namespace NzbDrone.Core.Organizer
         private static Series _standardSeries;
         private static Series _javSeries;
         private static Episode _episode1;
-        private static Episode _episode2;
-        private static Episode _episode3;
         private static Episode _javEpisode;
         private static List<Episode> _singleEpisode;
         private static List<Episode> _javEpisodes;
@@ -60,20 +58,6 @@ namespace NzbDrone.Core.Organizer
                         Gender = Gender.Male
                     }
                 }
-            };
-
-            _episode2 = new Episode
-            {
-                SeasonNumber = 2022,
-                Title = "Episode Title (2)",
-                AbsoluteEpisodeNumber = 2
-            };
-
-            _episode3 = new Episode
-            {
-                SeasonNumber = 2022,
-                Title = "Episode Title (3)",
-                AbsoluteEpisodeNumber = 3
             };
 
             _singleEpisode = new List<Episode> { _episode1 };

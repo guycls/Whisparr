@@ -287,8 +287,6 @@ export const SET_JAV_SERIES_SORT = 'javSeriesIndex/setJavSeriesSort';
 export const SET_JAV_SERIES_FILTER = 'javSeriesIndex/setJavSeriesFilter';
 export const SET_JAV_SERIES_VIEW = 'javSeriesIndex/setJavSeriesView';
 export const SET_JAV_SERIES_TABLE_OPTION = 'javSeriesIndex/setJavSeriesTableOption';
-export const SET_JAV_SERIES_POSTER_OPTION = 'javSeriesIndex/setJavSeriesPosterOption';
-export const SET_JAV_SERIES_OVERVIEW_OPTION = 'javSeriesIndex/setJavSeriesOverviewOption';
 
 //
 // Action Creators
@@ -297,8 +295,6 @@ export const setJavSeriesSort = createAction(SET_JAV_SERIES_SORT);
 export const setJavSeriesFilter = createAction(SET_JAV_SERIES_FILTER);
 export const setJavSeriesView = createAction(SET_JAV_SERIES_VIEW);
 export const setJavSeriesTableOption = createAction(SET_JAV_SERIES_TABLE_OPTION);
-export const setJavSeriesPosterOption = createAction(SET_JAV_SERIES_POSTER_OPTION);
-export const setJavSeriesOverviewOption = createAction(SET_JAV_SERIES_OVERVIEW_OPTION);
 
 //
 // Reducers
@@ -312,30 +308,6 @@ export const reducers = createHandleActions({
     return Object.assign({}, state, { view: payload.view });
   },
 
-  [SET_JAV_SERIES_TABLE_OPTION]: createSetTableOptionReducer(section),
-
-  [SET_JAV_SERIES_POSTER_OPTION]: function(state, { payload }) {
-    const posterOptions = state.posterOptions;
-
-    return {
-      ...state,
-      posterOptions: {
-        ...posterOptions,
-        ...payload
-      }
-    };
-  },
-
-  [SET_JAV_SERIES_OVERVIEW_OPTION]: function(state, { payload }) {
-    const overviewOptions = state.overviewOptions;
-
-    return {
-      ...state,
-      overviewOptions: {
-        ...overviewOptions,
-        ...payload
-      }
-    };
-  }
+  [SET_JAV_SERIES_TABLE_OPTION]: createSetTableOptionReducer(section)
 
 }, defaultState, section);

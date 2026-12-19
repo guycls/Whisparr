@@ -17,7 +17,6 @@ namespace NzbDrone.Core.IndexerSearch
         void Complete(string searchId);
         void Fail(string searchId, string error);
         SearchProgress Get(string searchId);
-        void Clear(string searchId);
     }
 
     public class SearchProgressService : ISearchProgressService
@@ -172,16 +171,6 @@ namespace NzbDrone.Core.IndexerSearch
             }
 
             return _cache.Find(searchId);
-        }
-
-        public void Clear(string searchId)
-        {
-            if (searchId.IsNullOrWhiteSpace())
-            {
-                return;
-            }
-
-            _cache.Remove(searchId);
         }
 
         private string GetPreparingMessage(SearchCriteriaBase criteria, int indexerCount)

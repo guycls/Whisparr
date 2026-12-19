@@ -5,7 +5,6 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
-using NzbDrone.Core.AutoTagging;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.MediaFiles;
@@ -31,7 +30,6 @@ namespace NzbDrone.Core.Tv
         private readonly IEpisodeFileOsHashService _episodeFileOsHashService;
         private readonly ICheckIfSeriesShouldBeRefreshed _checkIfSeriesShouldBeRefreshed;
         private readonly IConfigService _configService;
-        private readonly IAutoTaggingService _autoTaggingService;
         private readonly ICommandProgressReporter _commandProgressReporter;
         private readonly Logger _logger;
 
@@ -46,7 +44,6 @@ namespace NzbDrone.Core.Tv
                                     IEpisodeFileOsHashService episodeFileOsHashService,
                                     ICheckIfSeriesShouldBeRefreshed checkIfSeriesShouldBeRefreshed,
                                     IConfigService configService,
-                                    IAutoTaggingService autoTaggingService,
                                     ICommandProgressReporter commandProgressReporter,
                                     Logger logger)
         {
@@ -61,7 +58,6 @@ namespace NzbDrone.Core.Tv
             _episodeFileOsHashService = episodeFileOsHashService;
             _checkIfSeriesShouldBeRefreshed = checkIfSeriesShouldBeRefreshed;
             _configService = configService;
-            _autoTaggingService = autoTaggingService;
             _commandProgressReporter = commandProgressReporter;
             _logger = logger;
         }

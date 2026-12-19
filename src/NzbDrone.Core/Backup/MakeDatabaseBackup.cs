@@ -1,6 +1,5 @@
 ﻿using System.Data.SQLite;
 using System.IO;
-using NLog;
 using NzbDrone.Core.Datastore;
 
 namespace NzbDrone.Core.Backup
@@ -12,11 +11,8 @@ namespace NzbDrone.Core.Backup
 
     public class MakeDatabaseBackup : IMakeDatabaseBackup
     {
-        private readonly Logger _logger;
-
-        public MakeDatabaseBackup(Logger logger)
+        public MakeDatabaseBackup()
         {
-            _logger = logger;
         }
 
         public void BackupDatabase(IDatabase database, string targetDirectory)

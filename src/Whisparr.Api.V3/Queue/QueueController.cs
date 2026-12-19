@@ -476,25 +476,6 @@ namespace Whisparr.Api.V3.Queue
                    _siteRipProgressService.IsSiteRipDownload(queueItem.DownloadId);
         }
 
-        private TrackedDownload GetTrackedDownload(int queueId)
-        {
-            var queueItem = _queueService.Find(queueId);
-
-            if (queueItem == null)
-            {
-                throw new NotFoundException();
-            }
-
-            var trackedDownload = _trackedDownloadService.Find(queueItem.DownloadId);
-
-            if (trackedDownload == null)
-            {
-                throw new NotFoundException();
-            }
-
-            return trackedDownload;
-        }
-
         private QueueResource MapToResource(NzbDrone.Core.Queue.Queue queueItem, bool includeSeries, bool includeEpisode)
         {
             return queueItem.ToResource(includeSeries, includeEpisode);

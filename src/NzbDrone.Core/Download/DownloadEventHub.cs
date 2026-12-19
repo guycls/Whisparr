@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Linq;
 using NLog;
-using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.History;
 using NzbDrone.Core.Messaging.Events;
@@ -13,21 +12,18 @@ namespace NzbDrone.Core.Download
                                     IHandle<DownloadCompletedEvent>,
                                     IHandle<DownloadCanBeRemovedEvent>
     {
-        private readonly IConfigService _configService;
         private readonly IProvideDownloadClient _downloadClientProvider;
         private readonly ISiteRipDownloadRepository _siteRipDownloadRepository;
         private readonly ISiteRipPendingFileService _siteRipPendingFileService;
         private readonly IHistoryService _historyService;
         private readonly Logger _logger;
 
-        public DownloadEventHub(IConfigService configService,
-            IProvideDownloadClient downloadClientProvider,
+        public DownloadEventHub(IProvideDownloadClient downloadClientProvider,
             ISiteRipDownloadRepository siteRipDownloadRepository,
             ISiteRipPendingFileService siteRipPendingFileService,
             IHistoryService historyService,
             Logger logger)
         {
-            _configService = configService;
             _downloadClientProvider = downloadClientProvider;
             _siteRipDownloadRepository = siteRipDownloadRepository;
             _siteRipPendingFileService = siteRipPendingFileService;

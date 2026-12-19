@@ -17,20 +17,14 @@ namespace NzbDrone.Common.EnvironmentInfo
     public class AppFolderFactory : IAppFolderFactory
     {
         private readonly IAppFolderInfo _appFolderInfo;
-        private readonly IStartupContext _startupContext;
         private readonly IDiskProvider _diskProvider;
-        private readonly IDiskTransferService _diskTransferService;
         private readonly Logger _logger;
 
         public AppFolderFactory(IAppFolderInfo appFolderInfo,
-                                IStartupContext startupContext,
-                                IDiskProvider diskProvider,
-                                IDiskTransferService diskTransferService)
+                                IDiskProvider diskProvider)
         {
             _appFolderInfo = appFolderInfo;
-            _startupContext = startupContext;
             _diskProvider = diskProvider;
-            _diskTransferService = diskTransferService;
             _logger = NzbDroneLogger.GetLogger(this);
         }
 

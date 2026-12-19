@@ -91,17 +91,6 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         }
 
         [Test]
-        public void should_clear_progress()
-        {
-            const string searchId = "search-5";
-
-            Subject.Start(searchId);
-            Subject.Clear(searchId);
-
-            Subject.Get(searchId).Should().BeNull();
-        }
-
-        [Test]
         public void should_report_fail_with_error()
         {
             const string searchId = "search-6";

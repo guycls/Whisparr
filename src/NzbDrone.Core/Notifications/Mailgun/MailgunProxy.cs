@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http;
-using NLog;
 using NzbDrone.Common.Http;
 
 namespace NzbDrone.Core.Notifications.Mailgun
@@ -16,12 +15,10 @@ namespace NzbDrone.Core.Notifications.Mailgun
         private const string BaseUrlUs = "https://api.mailgun.net/v3";
 
         private readonly IHttpClient _httpClient;
-        private readonly Logger _logger;
 
-        public MailgunProxy(IHttpClient httpClient, Logger logger)
+        public MailgunProxy(IHttpClient httpClient)
         {
             _httpClient = httpClient;
-            _logger = logger;
         }
 
         public void SendNotification(string title, string message, MailgunSettings settings)

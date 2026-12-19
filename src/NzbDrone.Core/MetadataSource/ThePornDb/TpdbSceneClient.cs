@@ -49,13 +49,6 @@ namespace NzbDrone.Core.MetadataSource.ThePornDb
             return ParseScreenshotUrl(scene);
         }
 
-        public string GetSceneUuid(int sceneId)
-        {
-            var scene = FindScene(sceneId);
-
-            return scene?.Id;
-        }
-
         public TpdbSceneReference GetSceneByUuid(string sceneUuid)
         {
             var apiKey = _configService.TpdbApiKey;

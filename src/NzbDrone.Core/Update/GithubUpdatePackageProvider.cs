@@ -8,9 +8,7 @@ using NLog;
 using NzbDrone.Common.Cloud;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Http;
-using NzbDrone.Core.Analytics;
 using NzbDrone.Core.Configuration;
-using NzbDrone.Core.Datastore;
 using Semver;
 
 namespace NzbDrone.Core.Update
@@ -23,27 +21,18 @@ namespace NzbDrone.Core.Update
 
     public class GithubUpdatePackageProvider : IUpdatePackageProvider
     {
-        private readonly IPlatformInfo _platformInfo;
-        private readonly IAnalyticsService _analyticsService;
         private readonly IConfigFileProvider _configFileProvider;
-        private readonly IMainDatabase _mainDatabase;
         private readonly IHttpClient _httpClient;
         private readonly IWhisparrCloudRequestBuilder _cloudRequestBuilder;
         private readonly Logger _logger;
 
         public GithubUpdatePackageProvider(
             IHttpClient httpClient,
-            IAnalyticsService analyticsService,
-            IPlatformInfo platformInfo,
-            IMainDatabase mainDatabase,
             IConfigFileProvider configFileProvider,
             IWhisparrCloudRequestBuilder cloudRequestBuilder)
         {
-            _platformInfo = platformInfo;
-            _analyticsService = analyticsService;
             _configFileProvider = configFileProvider;
             _httpClient = httpClient;
-            _mainDatabase = mainDatabase;
             _cloudRequestBuilder = cloudRequestBuilder;
             _logger = NzbDrone.Common.Instrumentation.NzbDroneLogger.GetLogger(this);
         }

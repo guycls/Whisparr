@@ -104,11 +104,6 @@ namespace NzbDrone.Core.IndexerSearch
             _logger.ProgressInfo("Completed search for {0} episodes. {1} reports downloaded.", episodes.Count, downloadedCount);
         }
 
-        private bool IsMonitored(bool episodeMonitored, bool seriesMonitored)
-        {
-            return episodeMonitored && seriesMonitored;
-        }
-
         public void Execute(EpisodeSearchCommand message)
         {
             foreach (var episodeId in message.EpisodeIds)

@@ -15,7 +15,6 @@ namespace NzbDrone.Core.SiteRip
         void Complete(string matchId, List<TorrentFileMetadata> torrentFiles, List<SiteRipMatchResult> matches);
         void Fail(string matchId, string error);
         SiteRipMatchProgress Get(string matchId);
-        void Clear(string matchId);
     }
 
     public class SiteRipMatchProgressService : ISiteRipMatchProgressService
@@ -140,16 +139,6 @@ namespace NzbDrone.Core.SiteRip
             }
 
             return _cache.Find(matchId);
-        }
-
-        public void Clear(string matchId)
-        {
-            if (matchId.IsNullOrWhiteSpace())
-            {
-                return;
-            }
-
-            _cache.Remove(matchId);
         }
 
         private void Update(string matchId, SiteRipMatchProgress progress)

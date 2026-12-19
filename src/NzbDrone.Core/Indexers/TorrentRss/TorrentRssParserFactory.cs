@@ -1,5 +1,4 @@
 ﻿using System;
-using NLog;
 using NzbDrone.Common.Cache;
 using NzbDrone.Common.Serializer;
 using NzbDrone.Core.Indexers.Exceptions;
@@ -13,17 +12,14 @@ namespace NzbDrone.Core.Indexers.TorrentRss
 
     public class TorrentRssParserFactory : ITorrentRssParserFactory
     {
-        protected readonly Logger _logger;
-
         private readonly ICached<TorrentRssIndexerParserSettings> _settingsCache;
 
         private readonly ITorrentRssSettingsDetector _torrentRssSettingsDetector;
 
-        public TorrentRssParserFactory(ICacheManager cacheManager, ITorrentRssSettingsDetector torrentRssSettingsDetector, Logger logger)
+        public TorrentRssParserFactory(ICacheManager cacheManager, ITorrentRssSettingsDetector torrentRssSettingsDetector)
         {
             _settingsCache = cacheManager.GetCache<TorrentRssIndexerParserSettings>(GetType());
             _torrentRssSettingsDetector = torrentRssSettingsDetector;
-            _logger = logger;
         }
 
         public TorrentRssParser GetParser(TorrentRssIndexerSettings indexerSettings)

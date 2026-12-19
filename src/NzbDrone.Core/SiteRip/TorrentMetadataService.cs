@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Net;
 using System.Threading.Tasks;
 using MonoTorrent;
-using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
 using NzbDrone.Core.Indexers;
@@ -21,12 +20,10 @@ namespace NzbDrone.Core.SiteRip
     public class TorrentMetadataService : ITorrentMetadataService
     {
         private readonly IHttpClient _httpClient;
-        private readonly Logger _logger;
 
-        public TorrentMetadataService(IHttpClient httpClient, Logger logger)
+        public TorrentMetadataService(IHttpClient httpClient)
         {
             _httpClient = httpClient;
-            _logger = logger;
         }
 
         public async Task<List<TorrentFileMetadata>> GetVideoFiles(RemoteEpisode remoteEpisode, IIndexer indexer)

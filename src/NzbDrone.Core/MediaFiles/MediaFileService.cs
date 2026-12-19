@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using NLog;
 using NzbDrone.Common;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
@@ -36,17 +35,14 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IEventAggregator _eventAggregator;
         private readonly IMediaFileRepository _mediaFileRepository;
         private readonly IEpisodeFileHardLinkRepository _hardLinkRepository;
-        private readonly Logger _logger;
 
         public MediaFileService(IMediaFileRepository mediaFileRepository,
                                 IEpisodeFileHardLinkRepository hardLinkRepository,
-                                IEventAggregator eventAggregator,
-                                Logger logger)
+                                IEventAggregator eventAggregator)
         {
             _mediaFileRepository = mediaFileRepository;
             _hardLinkRepository = hardLinkRepository;
             _eventAggregator = eventAggregator;
-            _logger = logger;
         }
 
         public EpisodeFile Add(EpisodeFile episodeFile)

@@ -151,16 +151,6 @@ namespace NzbDrone.Core.Test.MetadataSource.ThePornDb
         }
 
         [Test]
-        public void should_return_scene_uuid()
-        {
-            var json = BuildGraphQlJson(new List<TpdbImage>(), "220b91d9-887d-4251-a252-cee7004733e7");
-
-            SetupHttpResponse(json);
-
-            Subject.GetSceneUuid(3188328).Should().Be("220b91d9-887d-4251-a252-cee7004733e7");
-        }
-
-        [Test]
         public void should_resolve_scene_uuid_to_numeric_scene_and_site_ids()
         {
             const string sceneUuid = "520677d4-7436-4f5a-9b66-d3e1ebc23687";
@@ -241,17 +231,6 @@ namespace NzbDrone.Core.Test.MetadataSource.ThePornDb
             scene.SceneId.Should().Be(11);
             scene.SiteId.Should().Be(22);
             calls.Should().Be(2);
-        }
-
-        [Test]
-        public void should_return_null_uuid_when_scene_not_found()
-        {
-            SetupHttpResponse(Json.ToJson(new TpdbGraphQlResponse
-            {
-                Data = new TpdbGraphQlData { FindScene = null }
-            }));
-
-            Subject.GetSceneUuid(3188328).Should().BeNull();
         }
 
         private static string BuildGraphQlJson(List<TpdbImage> images, string id = "3188328")

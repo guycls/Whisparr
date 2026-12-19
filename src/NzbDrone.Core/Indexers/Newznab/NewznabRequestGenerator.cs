@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
-using NzbDrone.Common.Instrumentation;
 using NzbDrone.Core.IndexerSearch.Definitions;
 using NzbDrone.Core.ThingiProvider;
 
@@ -12,7 +10,6 @@ namespace NzbDrone.Core.Indexers.Newznab
 {
     public class NewznabRequestGenerator : IIndexerRequestGenerator
     {
-        private readonly Logger _logger;
         private readonly INewznabCapabilitiesProvider _capabilitiesProvider;
 
         public ProviderDefinition Definition { get; set; }
@@ -22,7 +19,6 @@ namespace NzbDrone.Core.Indexers.Newznab
 
         public NewznabRequestGenerator(INewznabCapabilitiesProvider capabilitiesProvider)
         {
-            _logger = NzbDroneLogger.GetLogger(GetType());
             _capabilitiesProvider = capabilitiesProvider;
 
             MaxPages = 30;
@@ -37,16 +33,6 @@ namespace NzbDrone.Core.Indexers.Newznab
 
                 return capabilities.SupportedSearchParameters != null &&
                        capabilities.SupportedSearchParameters.Contains("q");
-            }
-        }
-
-        private bool SupportsAggregatedIdSearch
-        {
-            get
-            {
-                var capabilities = _capabilitiesProvider.GetCapabilities(Settings);
-
-                return capabilities.SupportsAggregateIdSearch;
             }
         }
 
@@ -277,21 +263,6 @@ namespace NzbDrone.Core.Indexers.Newznab
         {
             title = title.Replace("+", " ");
             return Uri.EscapeDataString(title);
-        }
-
-        private static string FormatDate(DateOnly? releaseDate, DateSearchFormat format)
-        {
-            if (!releaseDate.HasValue)
-            {
-                return string.Empty;
-            }
-
-            return format switch
-            {
-                DateSearchFormat.YearMonthDay => releaseDate.Value.ToString("yy.MM.dd"),
-                DateSearchFormat.DayMonthYear => releaseDate.Value.ToString("dd.MM.yy"),
-                _ => releaseDate.Value.ToString("yy.MM.dd")
-            };
         }
 
         private static List<string> GetDateFormats(DateOnly? releaseDate, DateSearchFormat format)

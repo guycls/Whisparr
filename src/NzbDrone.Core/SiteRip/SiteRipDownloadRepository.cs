@@ -34,7 +34,6 @@ namespace NzbDrone.Core.SiteRip
     public interface ISiteRipDownloadFileRepository : IBasicRepository<SiteRipDownloadFile>
     {
         List<SiteRipDownloadFile> GetByDownloadId(int siteRipDownloadId);
-        List<SiteRipDownloadFile> GetByEpisodeId(int episodeId);
         List<SiteRipDownloadFile> GetUnimportedByDownloadId(int siteRipDownloadId);
         List<int> GetFileIndicesByEpisodes(int siteRipDownloadId, IEnumerable<int> episodeIds);
         void DeleteForEpisodes(int siteRipDownloadId, IEnumerable<int> episodeIds);
@@ -50,11 +49,6 @@ namespace NzbDrone.Core.SiteRip
         public List<SiteRipDownloadFile> GetByDownloadId(int siteRipDownloadId)
         {
             return Query(x => x.SiteRipDownloadId == siteRipDownloadId);
-        }
-
-        public List<SiteRipDownloadFile> GetByEpisodeId(int episodeId)
-        {
-            return Query(x => x.EpisodeId == episodeId);
         }
 
         public List<SiteRipDownloadFile> GetUnimportedByDownloadId(int siteRipDownloadId)

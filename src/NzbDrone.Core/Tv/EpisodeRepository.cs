@@ -411,34 +411,5 @@ namespace NzbDrone.Core.Tv
 
             return string.Format("({0})", string.Join(" OR ", clauses));
         }
-
-        private Episode FindOneByAirDate(int seriesId, string date)
-        {
-            var episodes = Query(s => s.SeriesId == seriesId && s.AirDate == date).ToList();
-
-            if (!episodes.Any())
-            {
-                return null;
-            }
-
-            if (episodes.Count == 1)
-            {
-                return episodes.First();
-            }
-
-            _logger.Debug("Multiple episodes with the same air date were found, will exclude specials");
-
-            var regularEpisodes = episodes.Where(e => e.SeasonNumber > 0).ToList();
-
-            if (regularEpisodes.Count == 1)
-            {
-                _logger.Debug("Left with one episode after excluding specials");
-                return regularEpisodes.First();
-            }
-
-            // Conservative approach: reject ambiguous matches without scene title context
-            _logger.Warn("Multiple episodes with the same air date found, cannot determine correct episode without scene title context. Date: {0}, Episodes: {1}. Returning null to prevent incorrect match.", date, regularEpisodes.Count);
-            return null;
-        }
     }
 }

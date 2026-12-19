@@ -19,7 +19,6 @@ namespace NzbDrone.Core.Indexers
 {
     public class RssParser : IParseIndexerResponse
     {
-        private static readonly Regex ReplaceEntities = new Regex("&[a-z]+;", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         public const string NzbEnclosureMimeType = "application/x-nzb";
         public const string TorrentEnclosureMimeType = "application/x-bittorrent";
         public const string MagnetEnclosureMimeType = "application/x-bittorrent;x-scheme-handler/magnet";

@@ -1,9 +1,7 @@
-using System;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.MediaFiles;
-using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.IndexerSearch
 {
@@ -17,30 +15,6 @@ namespace NzbDrone.Core.IndexerSearch
         private static readonly Regex TrailingExtensionRegex = new Regex(
             $@"(?:\.(?:{string.Join("|", MediaFileExtensions.Extensions.Select(e => Regex.Escape(e.TrimStart('.'))))})|[\s\-:._]+(?:mp4|mkv|avi|wmv|mov|m4v|webm|mpg|mpeg|flv))[\s\-:]*$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-        public static string GetDefaultQuery(Series series, Episode episode, bool ignoreSceneDate, bool cleanSceneTitle = false)
-        {
-            if (ignoreSceneDate)
-            {
-                var episodeTitle = cleanSceneTitle
-                    ? CleanSceneTitleForSearch(episode.Title)
-                    : episode.Title;
-
-                return $"{series.StudioSearchTitle} {episodeTitle}".Trim();
-            }
-
-            var sceneTitle = series.StudioSearchPrefix.IsNotNullOrWhiteSpace()
-                ? series.StudioSearchTitle
-                : series.TitleSlug;
-
-            if (episode.AirDate.IsNullOrWhiteSpace())
-            {
-                return sceneTitle?.Trim() ?? string.Empty;
-            }
-
-            var releaseDate = DateOnly.Parse(episode.AirDate);
-            return $"{sceneTitle} {releaseDate:yy.MM.dd}".Trim();
-        }
 
         public static string CleanSceneTitleForSearch(string title)
         {

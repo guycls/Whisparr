@@ -2,7 +2,6 @@ import _ from 'lodash';
 import { createAction } from 'redux-actions';
 import { update } from 'Store/Actions/baseActions';
 import createFetchHandler from 'Store/Actions/Creators/createFetchHandler';
-import createFetchSchemaHandler from 'Store/Actions/Creators/createFetchSchemaHandler';
 import createRemoveItemHandler from 'Store/Actions/Creators/createRemoveItemHandler';
 import createSaveProviderHandler from 'Store/Actions/Creators/createSaveProviderHandler';
 import createSetSettingValueReducer from 'Store/Actions/Creators/Reducers/createSetSettingValueReducer';
@@ -18,7 +17,6 @@ const section = 'settings.delayProfiles';
 // Actions Types
 
 export const FETCH_DELAY_PROFILES = 'settings/delayProfiles/fetchDelayProfiles';
-export const FETCH_DELAY_PROFILE_SCHEMA = 'settings/delayProfiles/fetchDelayProfileSchema';
 export const SAVE_DELAY_PROFILE = 'settings/delayProfiles/saveDelayProfile';
 export const DELETE_DELAY_PROFILE = 'settings/delayProfiles/deleteDelayProfile';
 export const REORDER_DELAY_PROFILE = 'settings/delayProfiles/reorderDelayProfile';
@@ -28,7 +26,6 @@ export const SET_DELAY_PROFILE_VALUE = 'settings/delayProfiles/setDelayProfileVa
 // Action Creators
 
 export const fetchDelayProfiles = createThunk(FETCH_DELAY_PROFILES);
-export const fetchDelayProfileSchema = createThunk(FETCH_DELAY_PROFILE_SCHEMA);
 export const saveDelayProfile = createThunk(SAVE_DELAY_PROFILE);
 export const deleteDelayProfile = createThunk(DELETE_DELAY_PROFILE);
 export const reorderDelayProfile = createThunk(REORDER_DELAY_PROFILE);
@@ -63,7 +60,6 @@ export default {
 
   actionHandlers: {
     [FETCH_DELAY_PROFILES]: createFetchHandler(section, '/delayprofile'),
-    [FETCH_DELAY_PROFILE_SCHEMA]: createFetchSchemaHandler(section, '/delayprofile/schema'),
 
     [SAVE_DELAY_PROFILE]: createSaveProviderHandler(section, '/delayprofile'),
     [DELETE_DELAY_PROFILE]: createRemoveItemHandler(section, '/delayprofile'),

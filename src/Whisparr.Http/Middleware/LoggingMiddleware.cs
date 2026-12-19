@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using NLog;
 using NzbDrone.Common.Extensions;
-using Whisparr.Http.ErrorManagement;
 using Whisparr.Http.Extensions;
 
 namespace Whisparr.Http.Middleware
@@ -16,14 +15,11 @@ namespace Whisparr.Http.Middleware
         private static readonly Logger _loggerApi = LogManager.GetLogger("Api");
         private static int _requestSequenceID;
 
-        private readonly WhisparrErrorPipeline _errorHandler;
         private readonly RequestDelegate _next;
 
-        public LoggingMiddleware(RequestDelegate next,
-            WhisparrErrorPipeline errorHandler)
+        public LoggingMiddleware(RequestDelegate next)
         {
             _next = next;
-            _errorHandler = errorHandler;
         }
 
         public async Task InvokeAsync(HttpContext context)
