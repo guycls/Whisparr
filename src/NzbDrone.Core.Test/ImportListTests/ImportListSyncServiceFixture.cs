@@ -165,5 +165,47 @@ namespace NzbDrone.Core.Test.ImportListTests
             Mocker.GetMock<IImportListExclusionService>()
                 .Verify(v => v.All(), Times.Never);
         }
+
+        [Test]
+        public void should_add_series_once_with_all_listed_episodes()
+        {
+            WithMonitorType(ImportListMonitorTypes.SpecificEpisode);
+            WithTvdbId();
+
+            _importListReports.First().TpdbEpisodeId = 1;
+            _importListReports.Add(new ImportListItemInfo { TpdbSiteId = 81189, TpdbEpisodeId = 2 });
+
+            Subject.Execute(new ImportListSyncCommand());
+
+            Mocker.GetMock<IAddSeriesService>()
+                  .Verify(v => v.AddSeries(It.Is<List<Series>>(t => t.Count == 1 && t.First().AddOptions.EpisodesToMonitor.SequenceEqual(new[] { 1, 2 })), It.IsAny<bool>()));
+        }
+
+        [TestCase(false, 1)]
+        [TestCase(true, 0)]
+        public void should_only_monitor_listed_episode_of_existing_series(bool monitored, int times)
+        {
+            WithMonitorType(ImportListMonitorTypes.SpecificEpisode);
+            WithTvdbId();
+            WithExistingSeries();
+
+            _importListReports.First().TpdbEpisodeId = 7;
+
+            Mocker.GetMock<ISeriesService>()
+                  .Setup(v => v.FindByTvdbId(81189))
+                  .Returns(new Series { Id = 3 });
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Setup(v => v.FindEpisodeByTvdbId(3, 7))
+                  .Returns(new Episode { Id = 5, Monitored = monitored });
+
+            Subject.Execute(new ImportListSyncCommand());
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Verify(v => v.SetEpisodeMonitored(5, true), Times.Exactly(times));
+
+            Mocker.GetMock<IEpisodeService>()
+                  .Verify(v => v.GetEpisodeBySeries(It.IsAny<int>()), Times.Never());
+        }
     }
 }

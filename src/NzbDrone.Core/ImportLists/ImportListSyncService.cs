@@ -68,7 +68,7 @@ namespace NzbDrone.Core.ImportLists
 
         private void ProcessListItems(List<ImportListItemInfo> items)
         {
-            var seriesToAdd = new List<Series>();
+            var seriesToAdd = new Dictionary<int, Series>();
 
             if (items.Count == 0)
             {
@@ -81,9 +81,9 @@ namespace NzbDrone.Core.ImportLists
 
             var reportNumber = 1;
 
-            var listExclusions = _importListExclusionService.All();
-            var importLists = _importListFactory.All();
-            var existingTvdbIds = _seriesService.AllSeriesTvdbIds();
+            var excludedTvdbIds = _importListExclusionService.All().Select(s => s.TvdbId).ToHashSet();
+            var importLists = _importListFactory.All().ToDictionary(l => l.Id);
+            var existingTvdbIds = _seriesService.AllSeriesTvdbIds().ToHashSet();
 
             foreach (var item in items)
             {
@@ -91,7 +91,7 @@ namespace NzbDrone.Core.ImportLists
 
                 reportNumber++;
 
-                var importList = importLists.Single(x => x.Id == item.ImportListId);
+                var importList = importLists[item.ImportListId];
 
                 // Map TVDb if we only have a series name
                 if (item.TpdbSiteId <= 0 && item.Title.IsNotNullOrWhiteSpace())
@@ -107,16 +107,14 @@ namespace NzbDrone.Core.ImportLists
                 }
 
                 // Check to see if series excluded
-                var excludedSeries = listExclusions.Where(s => s.TvdbId == item.TpdbSiteId).SingleOrDefault();
-
-                if (excludedSeries != null)
+                if (excludedTvdbIds.Contains(item.TpdbSiteId))
                 {
                     _logger.Debug("{0} [{1}] Rejected due to list exclusion", item.TpdbSiteId, item.Title);
                     continue;
                 }
 
                 // Break if Series Exists in DB
-                if (existingTvdbIds.Any(x => x == item.TpdbSiteId))
+                if (existingTvdbIds.Contains(item.TpdbSiteId))
                 {
                     _logger.Debug("{0} [{1}] Rejected, Series Exists in DB", item.TpdbSiteId, item.Title);
 
@@ -127,9 +125,7 @@ namespace NzbDrone.Core.ImportLists
 
                         if (series != null)
                         {
-                            var seriesEpisodes = _episodeService.GetEpisodeBySeries(series.Id);
-
-                            var episode = seriesEpisodes.FirstOrDefault(x => x.TvdbId == item.TpdbEpisodeId);
+                            var episode = _episodeService.FindEpisodeByTvdbId(series.Id, item.TpdbEpisodeId);
 
                             if (episode != null && !episode.Monitored)
                             {
@@ -142,11 +138,11 @@ namespace NzbDrone.Core.ImportLists
                 }
 
                 // Append Series if not already in DB or already on add list
-                if (seriesToAdd.All(s => s.TvdbId != item.TpdbSiteId))
+                if (!seriesToAdd.TryGetValue(item.TpdbSiteId, out var toAdd))
                 {
                     var monitored = importList.ShouldMonitor != ImportListMonitorTypes.None;
 
-                    var toAdd = new Series
+                    toAdd = new Series
                     {
                         TvdbId = item.TpdbSiteId,
                         Title = item.Title,
@@ -163,21 +159,16 @@ namespace NzbDrone.Core.ImportLists
                                      }
                     };
 
-                    seriesToAdd.Add(toAdd);
+                    seriesToAdd.Add(item.TpdbSiteId, toAdd);
                 }
 
                 if (importList.ShouldMonitor == ImportListMonitorTypes.SpecificEpisode && item.TpdbEpisodeId > 0)
                 {
-                    var index = seriesToAdd.FindIndex(c => c.TvdbId == item.TpdbSiteId);
-
-                    if (index >= 0 && seriesToAdd[index].AddOptions != null)
-                    {
-                        seriesToAdd[index].AddOptions.EpisodesToMonitor.Add(item.TpdbEpisodeId);
-                    }
+                    toAdd.AddOptions.EpisodesToMonitor.Add(item.TpdbEpisodeId);
                 }
             }
 
-            _addSeriesService.AddSeries(seriesToAdd, true);
+            _addSeriesService.AddSeries(seriesToAdd.Values.ToList(), true);
 
             var message = string.Format("Import List Sync Completed. Items found: {0}, Series added: {1}", items.Count, seriesToAdd.Count);
 
