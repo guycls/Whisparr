@@ -88,6 +88,12 @@ module.exports = (env) => {
         'process.env.NODE_ENV': isProduction ? JSON.stringify('production') : JSON.stringify('development')
       }),
 
+      // Dates are always formatted in English, so the other moment locales are never used
+      new webpack.IgnorePlugin({
+        resourceRegExp: /^\.\/locale$/,
+        contextRegExp: /moment$/
+      }),
+
       new HtmlWebpackPlugin({
         template: 'frontend/src/index.ejs',
         filename: 'index.html',
