@@ -305,6 +305,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
         {
             _xemSeries.Title = "Original Studio";
             _xemSeries.TitleSlug = "original-studio";
+            _xemSeries.StudioSearchPrefix = null;
 
             WithEpisodes();
 

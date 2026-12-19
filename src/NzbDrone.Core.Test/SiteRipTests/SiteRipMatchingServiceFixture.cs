@@ -19,6 +19,8 @@ namespace NzbDrone.Core.Test.SiteRipTests
         public void SetUp()
         {
             _episodes = Builder<Episode>.CreateListOfSize(3)
+                .All()
+                .With(e => e.EpisodeFileId = 0)
                 .TheFirst(1)
                 .With(e => e.Id = 1)
                 .With(e => e.Title = "My Scene Title")
@@ -243,9 +245,13 @@ namespace NzbDrone.Core.Test.SiteRipTests
             var results = Subject.MatchFiles(1, files);
 
             results.Should().HaveCount(21);
-            results.Last().FileIndices.Should().BeEquivalentTo(new[] { 20, 21 });
-            results.Last().MatchedEpisodeId.Should().Be(1);
-            results.Last().TotalSize.Should().Be(11000);
+
+            // '[' sorts before letters, so the multi-part scene comes first
+            results.First().FileIndices.Should().Equal(20, 21);
+            results.First().MatchedEpisodeId.Should().Be(1);
+            results.First().TotalSize.Should().Be(11000);
+
+            results.Skip(1).Select(r => r.FileIndices.Single()).Should().Equal(Enumerable.Range(0, 20));
         }
     }
 }

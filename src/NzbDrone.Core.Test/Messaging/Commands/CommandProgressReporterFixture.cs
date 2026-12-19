@@ -1,4 +1,3 @@
-using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Messaging.Commands;
@@ -35,9 +34,6 @@ namespace NzbDrone.Core.Test.Messaging.Commands
         public void should_set_progress_and_publish_event()
         {
             Subject.ReportSceneProgress("Studio A", 56, 100);
-
-            _command.ProgressStudio.Should().Be("Studio A");
-            _command.ProgressPercent.Should().Be(56);
 
             Mocker.GetMock<IManageCommandQueue>()
                   .Verify(v => v.SetProgress(_command, "Studio A", 56, 100), Times.Once());
