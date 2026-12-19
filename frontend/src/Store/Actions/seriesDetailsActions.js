@@ -233,6 +233,7 @@ function unifiedGridFetchDataAugmenter(getState, payload, data) {
 }
 
 let sceneOrderGeneration = 0;
+let sceneOrderRequestKey = null;
 let windowRange = {
   generation: 0,
   startPage: 1,
@@ -359,10 +360,31 @@ export const actionHandlers = handleThunks({
   },
 
   [FETCH_SERIES_DETAILS_EPISODE_ORDER]: function(getState, payload, dispatch) {
+    const seriesId = payload.seriesId || getState().seriesDetails.activeSeriesId;
+    const unifiedGrid = getState().seriesDetails.unifiedGrid;
+    const data = {};
+
+    unifiedGridFetchDataAugmenter(getState, { seriesId }, data);
+    data.sortKey = unifiedGrid.sortKey;
+    data.sortDirection = unifiedGrid.sortDirection;
+    delete data.includeImages;
+
+    const requestKey = JSON.stringify(data);
+
+    // The saved sort and the runtime filter reset reach the grid just after it
+    // mounts, so it asks again for the order that is already on its way.
+    if (
+      payload.reusePending &&
+      unifiedGrid.isSceneOrderFetching &&
+      requestKey === sceneOrderRequestKey
+    ) {
+      return;
+    }
+
+    sceneOrderRequestKey = requestKey;
     sceneOrderGeneration += 1;
     const generation = sceneOrderGeneration;
     abortAllUnifiedGridWindowRequests();
-    const seriesId = payload.seriesId || getState().seriesDetails.activeSeriesId;
 
     dispatch(set({
       section: 'seriesDetails.unifiedGrid',
@@ -380,12 +402,6 @@ export const actionHandlers = handleThunks({
 
       return;
     }
-
-    const data = {};
-    unifiedGridFetchDataAugmenter(getState, { seriesId }, data);
-    data.sortKey = getState().seriesDetails.unifiedGrid.sortKey;
-    data.sortDirection = getState().seriesDetails.unifiedGrid.sortDirection;
-    delete data.includeImages;
 
     const promise = createAjaxRequest({
       url: '/episode/order',

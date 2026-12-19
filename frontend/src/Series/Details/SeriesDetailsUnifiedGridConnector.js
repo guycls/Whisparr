@@ -84,7 +84,7 @@ function SeriesDetailsUnifiedGridConnector(props) {
   }, [seriesId, fetchBookmarks]);
 
   useEffect(() => {
-    fetchOrder({ seriesId });
+    fetchOrder({ seriesId, reusePending: true });
   }, [seriesId, sortKey, sortDirection, monitorStatusFilter, qualityKey, runtimeKey, fetchOrder]);
 
   useEffect(() => {
