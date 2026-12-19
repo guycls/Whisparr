@@ -16,6 +16,7 @@ namespace NzbDrone.Core.Tv
         Episode Find(int seriesId, int absoluteEpisodeNumber);
         List<Episode> Find(int seriesId, string date);
         List<Episode> FindByIds(IEnumerable<int> ids);
+        Episode FindByTvdbId(int seriesId, int tvdbId);
         Episode FindByExternalId(string externalId);
         List<Episode> GetEpisodes(int seriesId);
         List<Episode> GetEpisodes(int seriesId, int seasonNumber);
@@ -73,6 +74,11 @@ namespace NzbDrone.Core.Tv
             }
 
             return Query(e => idList.Contains(e.Id));
+        }
+
+        public Episode FindByTvdbId(int seriesId, int tvdbId)
+        {
+            return Query(e => e.SeriesId == seriesId && e.TvdbId == tvdbId).FirstOrDefault();
         }
 
         public Episode FindByExternalId(string externalId)

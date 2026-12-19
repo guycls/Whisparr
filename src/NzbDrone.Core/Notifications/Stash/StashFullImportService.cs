@@ -73,12 +73,12 @@ namespace NzbDrone.Core.Notifications.Stash
 
         public StashFullImportResult Import()
         {
-            var result = new StashFullImportResult();
+            var run = new ImportRun();
 
             if (_configService.TpdbApiKey.IsNullOrWhiteSpace())
             {
                 _logger.Warn("Stash full import aborted: TPDB API key is not configured");
-                return result;
+                return run.Result;
             }
 
             var settings = GetStashSettings();
@@ -86,7 +86,7 @@ namespace NzbDrone.Core.Notifications.Stash
             if (settings == null)
             {
                 _logger.Warn("Stash full import aborted: no Stash connection found");
-                return result;
+                return run.Result;
             }
 
             _logger.ProgressInfo("Starting full Stash import with {0}", settings.Address);
@@ -100,31 +100,26 @@ namespace NzbDrone.Core.Notifications.Stash
             catch (Exception ex)
             {
                 _logger.Error(ex, "Full import: failed to query Stash");
-                return result;
+                return run.Result;
             }
 
             _logger.ProgressInfo("Full import: found {0} Stash scenes with ThePornDB metadata", scenes.Count);
 
-            var studios = new Dictionary<int, Series>();
-            var studiosAdded = new HashSet<int>();
-            var importedSceneIds = new HashSet<int>();
-            var studiosMissingSettings = new HashSet<int>();
-            var refreshCancelledSiteIds = new HashSet<int>();
-
             for (var i = 0; i < scenes.Count; i++)
             {
                 CommandCancellation.ThrowIfCancelled();
-                ProcessScene(settings, scenes[i], i + 1, scenes.Count, studios, studiosAdded, importedSceneIds, studiosMissingSettings, refreshCancelledSiteIds, result);
+                _logger.ProgressTrace("Full import: scene {0}/{1}", i + 1, scenes.Count);
+                ProcessScene(run, settings, scenes[i]);
             }
 
             _logger.ProgressInfo(
                 "Full Stash import completed: {0} studios added, {1} imported, {2} skipped, {3} failed",
-                result.StudiosAdded,
-                result.Imported,
-                result.Skipped,
-                result.Failed);
+                run.Result.StudiosAdded,
+                run.Result.Imported,
+                run.Result.Skipped,
+                run.Result.Failed);
 
-            return result;
+            return run.Result;
         }
 
         private List<StashScene> FetchTpdbScenes(StashSettings settings)
@@ -179,14 +174,12 @@ namespace NzbDrone.Core.Notifications.Stash
             return scenes;
         }
 
-        private void ProcessScene(StashSettings settings, StashScene scene, int index, int total, Dictionary<int, Series> studios, HashSet<int> studiosAdded, HashSet<int> importedSceneIds, HashSet<int> studiosMissingSettings, HashSet<int> refreshCancelledSiteIds, StashFullImportResult result)
+        private void ProcessScene(ImportRun run, StashSettings settings, StashScene scene)
         {
-            _logger.ProgressTrace("Full import: scene {0}/{1}", index, total);
-
             if (scene.Files == null || !scene.Files.Any())
             {
                 _logger.Debug("Full import: Stash scene {0} has no files", scene.Id);
-                result.Skipped++;
+                run.Result.Skipped++;
                 return;
             }
 
@@ -195,7 +188,7 @@ namespace NzbDrone.Core.Notifications.Stash
             if (stashId.IsNullOrWhiteSpace())
             {
                 _logger.Debug("Full import: Stash scene {0} has no ThePornDB stash id", scene.Id);
-                result.Skipped++;
+                run.Result.Skipped++;
                 return;
             }
 
@@ -208,25 +201,26 @@ namespace NzbDrone.Core.Notifications.Stash
             catch (Exception ex)
             {
                 _logger.Error(ex, "Full import: failed to resolve Stash scene {0} ({1})", scene.Id, stashId);
-                result.Failed++;
+                run.Result.Failed++;
                 return;
             }
 
             if (reference == null || reference.SceneId <= 0 || reference.SiteId <= 0)
             {
                 _logger.Debug("Full import: ThePornDB did not resolve Stash scene {0} ({1})", scene.Id, stashId);
-                result.Skipped++;
+                run.Result.Skipped++;
                 return;
             }
 
-            if (importedSceneIds.Contains(reference.SceneId))
+            if (run.ImportedSceneIds.Contains(reference.SceneId))
             {
                 _logger.Debug("Full import: scene {0} was already imported in this run", reference.SceneId);
-                result.Skipped++;
+                run.Result.Skipped++;
                 return;
             }
 
             ImportScene(
+                run,
                 settings,
                 new StashSceneCandidate
                 {
@@ -234,33 +228,27 @@ namespace NzbDrone.Core.Notifications.Stash
                     SiteId = reference.SiteId,
                     Title = reference.Title,
                     Files = scene.Files
-                },
-                studios,
-                studiosAdded,
-                importedSceneIds,
-                studiosMissingSettings,
-                refreshCancelledSiteIds,
-                result);
+                });
         }
 
-        private void ImportScene(StashSettings settings, StashSceneCandidate scene, Dictionary<int, Series> studios, HashSet<int> studiosAdded, HashSet<int> importedSceneIds, HashSet<int> studiosMissingSettings, HashSet<int> refreshCancelledSiteIds, StashFullImportResult result)
+        private void ImportScene(ImportRun run, StashSettings settings, StashSceneCandidate scene)
         {
-            if (refreshCancelledSiteIds.Contains(scene.SiteId))
+            if (run.RefreshCancelledSiteIds.Contains(scene.SiteId))
             {
                 _logger.Debug("Full import: skipping studio {0} because its refresh was cancelled", scene.SiteId);
-                result.Skipped++;
+                run.Result.Skipped++;
                 return;
             }
 
-            if (studiosMissingSettings.Contains(scene.SiteId))
+            if (run.StudiosMissingSettings.Contains(scene.SiteId))
             {
-                result.Failed++;
+                run.Result.Failed++;
                 return;
             }
 
             var addedStudio = false;
 
-            if (!studios.TryGetValue(scene.SiteId, out var series))
+            if (!run.Studios.TryGetValue(scene.SiteId, out var series))
             {
                 try
                 {
@@ -269,7 +257,7 @@ namespace NzbDrone.Core.Notifications.Stash
                 catch (Exception ex)
                 {
                     _logger.Error(ex, "Full import: failed to look up studio {0}", scene.SiteId);
-                    result.Failed++;
+                    run.Result.Failed++;
                     return;
                 }
             }
@@ -279,8 +267,8 @@ namespace NzbDrone.Core.Notifications.Stash
                 if (settings.FullImportRootFolder.IsNullOrWhiteSpace() || settings.FullImportQualityProfileId <= 0)
                 {
                     _logger.Warn("Full import: studio {0} is not in Whisparr and the Stash full import root folder or quality profile is not set", scene.SiteId);
-                    studiosMissingSettings.Add(scene.SiteId);
-                    result.Failed++;
+                    run.StudiosMissingSettings.Add(scene.SiteId);
+                    run.Result.Failed++;
                     return;
                 }
 
@@ -306,26 +294,26 @@ namespace NzbDrone.Core.Notifications.Stash
                     if (series == null)
                     {
                         _logger.Warn("Full import: studio {0} was not added", scene.SiteId);
-                        result.Failed++;
+                        run.Result.Failed++;
                         return;
                     }
 
-                    result.StudiosAdded++;
+                    run.Result.StudiosAdded++;
                     addedStudio = true;
-                    studiosAdded.Add(scene.SiteId);
-                    studios[scene.SiteId] = series;
+                    run.StudiosAdded.Add(scene.SiteId);
+                    run.Studios[scene.SiteId] = series;
                     _logger.Info("Full import: added studio {0} ({1})", series.Title, scene.SiteId);
                 }
                 catch (Exception ex)
                 {
                     _logger.Error(ex, "Full import: failed to add studio {0}", scene.SiteId);
-                    result.Failed++;
+                    run.Result.Failed++;
                     return;
                 }
             }
             else
             {
-                studios[scene.SiteId] = series;
+                run.Studios[scene.SiteId] = series;
             }
 
             Episode episode = null;
@@ -334,44 +322,46 @@ namespace NzbDrone.Core.Notifications.Stash
             {
                 try
                 {
-                    episode = FindEpisode(series.Id, scene.SceneId);
+                    episode = _episodeService.FindEpisodeByTvdbId(series.Id, scene.SceneId);
                 }
                 catch (Exception ex)
                 {
                     _logger.Error(ex, "Full import: failed to load scenes for studio {0}", series.Title);
-                    result.Failed++;
+                    run.Result.Failed++;
                     return;
                 }
             }
 
-            if (addedStudio || episode == null)
+            if (episode == null && !run.RefreshedSiteIds.Contains(scene.SiteId))
             {
                 var refreshStatus = RefreshStudio(series, addedStudio);
 
                 if (refreshStatus == CommandStatus.Cancelled || refreshStatus == CommandStatus.Aborted)
                 {
                     _logger.Info("Full import: studio refresh cancelled for {0}", series.Title);
-                    refreshCancelledSiteIds.Add(scene.SiteId);
-                    result.Skipped++;
+                    run.RefreshCancelledSiteIds.Add(scene.SiteId);
+                    run.Result.Skipped++;
                     return;
                 }
 
                 if (refreshStatus != CommandStatus.Completed)
                 {
-                    result.Failed++;
+                    run.Result.Failed++;
                     return;
                 }
+
+                run.RefreshedSiteIds.Add(scene.SiteId);
 
                 try
                 {
                     series = _seriesService.GetSeries(series.Id) ?? series;
-                    studios[scene.SiteId] = series;
-                    episode = FindEpisode(series.Id, scene.SceneId);
+                    run.Studios[scene.SiteId] = series;
+                    episode = _episodeService.FindEpisodeByTvdbId(series.Id, scene.SceneId);
                 }
                 catch (Exception ex)
                 {
                     _logger.Error(ex, "Full import: failed to load scenes for studio {0}", series.Title);
-                    result.Failed++;
+                    run.Result.Failed++;
                     return;
                 }
             }
@@ -379,14 +369,14 @@ namespace NzbDrone.Core.Notifications.Stash
             if (episode == null)
             {
                 _logger.Debug("Full import: studio {0} has no scene {1} after refresh", scene.SiteId, scene.SceneId);
-                result.Failed++;
+                run.Result.Failed++;
                 return;
             }
 
             if (episode.EpisodeFileId > 0)
             {
                 _logger.Debug("Full import: scene {0} already has a file", scene.SceneId);
-                result.Skipped++;
+                run.Result.Skipped++;
                 return;
             }
 
@@ -395,11 +385,11 @@ namespace NzbDrone.Core.Notifications.Stash
             if (filePath.IsNullOrWhiteSpace())
             {
                 _logger.Debug("Full import: no accessible file on disk for scene {0}", scene.SceneId);
-                result.Skipped++;
+                run.Result.Skipped++;
                 return;
             }
 
-            if (studiosAdded.Contains(scene.SiteId) && !episode.Monitored)
+            if (run.StudiosAdded.Contains(scene.SiteId) && !episode.Monitored)
             {
                 _episodeService.SetEpisodeMonitored(episode.Id, true);
             }
@@ -425,14 +415,14 @@ namespace NzbDrone.Core.Notifications.Stash
                     ImportMode = ImportMode.Auto
                 });
 
-                importedSceneIds.Add(scene.SceneId);
-                result.Imported++;
+                run.ImportedSceneIds.Add(scene.SceneId);
+                run.Result.Imported++;
                 _logger.ProgressInfo("Full import: imported scene {0} for {1}", scene.SceneId, series.Title);
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, "Full import: failed to import scene {0} for {1}", scene.SceneId, series.Title);
-                result.Failed++;
+                run.Result.Failed++;
             }
         }
 
@@ -503,12 +493,6 @@ namespace NzbDrone.Core.Notifications.Stash
             CommandCancellation.ThrowIfCancelled();
         }
 
-        private Episode FindEpisode(int seriesId, int sceneId)
-        {
-            var episodes = _episodeService.GetEpisodeBySeries(seriesId) ?? new List<Episode>();
-            return episodes.FirstOrDefault(e => e.TvdbId == sceneId);
-        }
-
         private StashSettings GetStashSettings()
         {
             var definition = _notificationFactory.All()
@@ -551,6 +535,17 @@ namespace NzbDrone.Core.Notifications.Stash
             return existingPaths
                 .OrderByDescending(p => _diskProvider.GetFileSize(p))
                 .First();
+        }
+
+        private class ImportRun
+        {
+            public Dictionary<int, Series> Studios { get; } = new Dictionary<int, Series>();
+            public HashSet<int> StudiosAdded { get; } = new HashSet<int>();
+            public HashSet<int> StudiosMissingSettings { get; } = new HashSet<int>();
+            public HashSet<int> RefreshedSiteIds { get; } = new HashSet<int>();
+            public HashSet<int> RefreshCancelledSiteIds { get; } = new HashSet<int>();
+            public HashSet<int> ImportedSceneIds { get; } = new HashSet<int>();
+            public StashFullImportResult Result { get; } = new StashFullImportResult();
         }
 
         private class StashSceneCandidate

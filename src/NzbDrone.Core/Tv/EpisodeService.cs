@@ -19,6 +19,7 @@ namespace NzbDrone.Core.Tv
         List<Episode> GetEpisodes(IEnumerable<int> ids);
         List<Episode> FindEpisodes(IEnumerable<int> ids);
         Episode FindEpisode(int seriesId, int absoluteEpisodeNumber);
+        Episode FindEpisodeByTvdbId(int seriesId, int tvdbId);
         Episode FindEpisodeByTitle(int seriesId, int seasonNumber, string releaseTitle);
         Episode MatchEpisodeByReleaseTokens(IEnumerable<Episode> candidates, string releaseTokens);
         Episode MatchEpisodeByImportFileName(IEnumerable<Episode> candidates, string filePath, string downloadClientTitle = null);
@@ -90,6 +91,11 @@ namespace NzbDrone.Core.Tv
         public Episode FindEpisode(int seriesId, string date, string part)
         {
             return FindOneByAirDate(seriesId, date, part);
+        }
+
+        public Episode FindEpisodeByTvdbId(int seriesId, int tvdbId)
+        {
+            return _episodeRepository.FindByTvdbId(seriesId, tvdbId);
         }
 
         public Episode FindByExternalId(string externalId)

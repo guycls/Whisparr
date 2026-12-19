@@ -37,5 +37,22 @@ namespace NzbDrone.Core.Test.TvTests.EpisodeRepositoryTests
                 .Should()
                 .Be(_episode1.Id);
         }
+
+        [Test]
+        public void should_find_episode_by_tvdb_id()
+        {
+            Subject.FindByTvdbId(_episode1.SeriesId, _episode1.TvdbId)
+                .Id
+                .Should()
+                .Be(_episode1.Id);
+        }
+
+        [Test]
+        public void should_not_find_episode_by_tvdb_id_in_another_series()
+        {
+            Subject.FindByTvdbId(_episode1.SeriesId + 1, _episode1.TvdbId)
+                .Should()
+                .BeNull();
+        }
     }
 }

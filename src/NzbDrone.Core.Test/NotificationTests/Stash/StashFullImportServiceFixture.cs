@@ -118,8 +118,8 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
                 .Callback<ManualImportCommand>(_ => _actions.Add("import"));
 
             Mocker.GetMock<IEpisodeService>()
-                .Setup(s => s.GetEpisodeBySeries(_series.Id))
-                .Returns(new List<Episode> { _episode });
+                .Setup(s => s.FindEpisodeByTvdbId(_series.Id, 123))
+                .Returns(_episode);
         }
 
         [Test]
@@ -225,11 +225,11 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
 
             var calls = 0;
             Mocker.GetMock<IEpisodeService>()
-                .Setup(s => s.GetEpisodeBySeries(_series.Id))
+                .Setup(s => s.FindEpisodeByTvdbId(_series.Id, 123))
                 .Returns(() =>
                 {
                     calls++;
-                    return calls == 1 ? new List<Episode>() : new List<Episode> { _episode };
+                    return calls == 1 ? null : _episode;
                 });
             SetupFile("/data/stash/scene.mp4");
 
@@ -239,6 +239,28 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
             result.Imported.Should().Be(1);
             _actions.Should().Equal("refresh", "import");
             Mocker.GetMock<IAddSeriesService>().Verify(s => s.AddSeries(It.IsAny<Series>()), Times.Never);
+        }
+
+        [Test]
+        public void should_refresh_studio_only_once_when_several_scenes_stay_missing()
+        {
+            SetupStashScenes();
+            Mocker.GetMock<ITpdbSceneClient>()
+                .Setup(c => c.GetSceneByUuid(It.IsAny<string>()))
+                .Returns<string>(uuid => new TpdbSceneReference
+                {
+                    SceneId = uuid.StartsWith("520677d4") ? 901 : 902,
+                    SiteId = 55,
+                    Title = "Scene"
+                });
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.FindByTvdbId(55))
+                .Returns(_series);
+
+            var result = Subject.Import();
+
+            result.Failed.Should().Be(2);
+            _actions.Should().Equal("refresh");
         }
 
         [Test]
@@ -295,18 +317,14 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
                 .Setup(s => s.FindByTvdbId(55))
                 .Returns((Series)null);
             Mocker.GetMock<IEpisodeService>()
-                .Setup(s => s.GetEpisodeBySeries(_series.Id))
-                .Returns(new List<Episode>
+                .Setup(s => s.FindEpisodeByTvdbId(_series.Id, 456))
+                .Returns(new Episode
                 {
-                    _episode,
-                    new Episode
-                    {
-                        Id = 11,
-                        SeriesId = 7,
-                        TvdbId = 456,
-                        EpisodeFileId = 0,
-                        Monitored = false
-                    }
+                    Id = 11,
+                    SeriesId = 7,
+                    TvdbId = 456,
+                    EpisodeFileId = 0,
+                    Monitored = false
                 });
             SetupFile("/data/stash/scene.mp4");
             SetupFile("/data/stash/scene2.mp4");
@@ -351,17 +369,14 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
                 .Setup(s => s.FindByTvdbId(It.IsAny<int>()))
                 .Returns((Series)null);
             Mocker.GetMock<IEpisodeService>()
-                .Setup(s => s.GetEpisodeBySeries(8))
-                .Returns(new List<Episode>
+                .Setup(s => s.FindEpisodeByTvdbId(8, 789))
+                .Returns(new Episode
                 {
-                    new Episode
-                    {
-                        Id = 20,
-                        SeriesId = 8,
-                        TvdbId = 789,
-                        EpisodeFileId = 0,
-                        Monitored = true
-                    }
+                    Id = 20,
+                    SeriesId = 8,
+                    TvdbId = 789,
+                    EpisodeFileId = 0,
+                    Monitored = true
                 });
             SetupFile("/data/stash/scene.mp4");
             SetupFile("/data/stash/scene2.mp4");
