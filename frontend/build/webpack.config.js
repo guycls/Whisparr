@@ -150,13 +150,6 @@ module.exports = (env) => {
       new LiveReloadPlugin()
     ],
 
-    resolveLoader: {
-      modules: [
-        'node_modules',
-        'frontend/build/webpack/'
-      ]
-    },
-
     module: {
       rules: [
         {

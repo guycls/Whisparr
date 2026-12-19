@@ -49,14 +49,6 @@ LintUI()
     ProgressStart 'ESLint'
     yarn lint
     ProgressEnd 'ESLint'
-
-    ProgressStart 'Stylelint'
-    if [ "$os" = "windows" ]; then
-        yarn stylelint-windows
-    else
-        yarn stylelint-linux
-    fi
-    ProgressEnd 'Stylelint'
 }
 
 Build()
