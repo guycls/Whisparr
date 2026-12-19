@@ -26,7 +26,6 @@ export function filterEpisodesByMonitorStatus(episodes, monitorStatusFilter) {
 
 function getSeriesDetailsSelectableEpisodes({
   view,
-  unifiedGridItems,
   sceneOrder,
   episodes,
   episodeFiles,
@@ -37,11 +36,7 @@ function getSeriesDetailsSelectableEpisodes({
   maxEpisodeRuntime
 }) {
   if (view === 'unifiedGrid') {
-    if (sceneOrder && sceneOrder.length) {
-      return sceneOrder;
-    }
-
-    return unifiedGridItems || [];
+    return sceneOrder || [];
   }
 
   const monitorFiltered = filterEpisodesByMonitorStatus(episodes || [], monitorStatusFilter);

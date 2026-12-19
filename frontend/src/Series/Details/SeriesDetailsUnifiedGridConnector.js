@@ -62,7 +62,6 @@ function SeriesDetailsUnifiedGridConnector(props) {
     isSceneOrderFetching,
     isSceneOrderPopulated,
     sceneOrderError,
-    error,
     sceneBookmarks,
     isSmallScreen,
     isSelectMode = false,
@@ -161,7 +160,7 @@ function SeriesDetailsUnifiedGridConnector(props) {
     );
   }
 
-  if (sceneOrderError || error) {
+  if (sceneOrderError) {
     return (
       <Box sx={{ p: '15px' }}>
         {translate('EpisodesLoadError')}
@@ -234,7 +233,6 @@ SeriesDetailsUnifiedGridConnector.propTypes = {
   isSceneOrderFetching: PropTypes.bool,
   isSceneOrderPopulated: PropTypes.bool,
   sceneOrderError: PropTypes.object,
-  error: PropTypes.object,
   sceneBookmarks: PropTypes.object,
   isSmallScreen: PropTypes.bool.isRequired,
   fetchSeriesDetailsEpisodeOrder: PropTypes.func.isRequired,

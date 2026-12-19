@@ -14,11 +14,8 @@ import {
 import {
   QUALITY_FILTER_MAX_INDEX
 } from 'Utilities/Quality/qualityFilterTiers';
-import serverSideCollectionHandlers from 'Utilities/State/serverSideCollectionHandlers';
 import { set } from './baseActions';
-import createFetchServerSideCollectionHandler from './Creators/createFetchServerSideCollectionHandler';
 import createHandleActions from './Creators/createHandleActions';
-import createServerSideCollectionHandlers from './Creators/createServerSideCollectionHandlers';
 import createClearReducer from './Creators/Reducers/createClearReducer';
 
 //
@@ -48,17 +45,8 @@ export const defaultState = {
   isFilterBoundsPopulated: false,
   filterBoundsError: null,
   unifiedGrid: {
-    isFetching: false,
-    isPopulated: false,
-    page: 1,
-    pageSize: 25,
     sortKey: 'episodes.releaseDate',
     sortDirection: sortDirections.DESCENDING,
-    totalRecords: 0,
-    totalPages: 0,
-    lastPageSize: 0,
-    error: null,
-    items: [],
     windowPageSize: UNIFIED_GRID_WINDOW_PAGE_SIZE,
     windowPages: {},
     windowFetchingPages: [],
@@ -106,9 +94,6 @@ export const SET_SERIES_DETAILS_ACTIVE_SERIES = 'seriesDetails/setSeriesDetailsA
 export const FETCH_SERIES_DETAILS_FILTER_BOUNDS = 'seriesDetails/fetchSeriesDetailsFilterBounds';
 export const FETCH_SERIES_DETAILS_EPISODE_ORDER = 'seriesDetails/fetchSeriesDetailsEpisodeOrder';
 export const FETCH_SERIES_DETAILS_UNIFIED_GRID_WINDOW = 'seriesDetails/fetchSeriesDetailsUnifiedGridWindow';
-export const FETCH_SERIES_DETAILS_UNIFIED_GRID = 'seriesDetails/fetchSeriesDetailsUnifiedGrid';
-export const FETCH_MORE_SERIES_DETAILS_UNIFIED_GRID = 'seriesDetails/fetchMoreSeriesDetailsUnifiedGrid';
-export const GOTO_FIRST_SERIES_DETAILS_UNIFIED_GRID_PAGE = 'seriesDetails/gotoFirstSeriesDetailsUnifiedGridPage';
 export const CLEAR_SERIES_DETAILS_UNIFIED_GRID = 'seriesDetails/clearSeriesDetailsUnifiedGrid';
 export const SET_SERIES_DETAILS_SORT = 'seriesDetails/setSeriesDetailsSort';
 export const SYNC_SERIES_DETAILS_UNIFIED_GRID_SORT = 'seriesDetails/syncSeriesDetailsUnifiedGridSort';
@@ -127,9 +112,6 @@ export const setSeriesDetailsActiveSeries = createAction(SET_SERIES_DETAILS_ACTI
 export const fetchSeriesDetailsFilterBounds = createThunk(FETCH_SERIES_DETAILS_FILTER_BOUNDS);
 export const fetchSeriesDetailsEpisodeOrder = createThunk(FETCH_SERIES_DETAILS_EPISODE_ORDER);
 export const fetchSeriesDetailsUnifiedGridWindow = createThunk(FETCH_SERIES_DETAILS_UNIFIED_GRID_WINDOW);
-export const fetchSeriesDetailsUnifiedGrid = createThunk(FETCH_SERIES_DETAILS_UNIFIED_GRID);
-export const fetchMoreSeriesDetailsUnifiedGrid = createThunk(FETCH_MORE_SERIES_DETAILS_UNIFIED_GRID);
-export const gotoSeriesDetailsUnifiedGridFirstPage = createThunk(GOTO_FIRST_SERIES_DETAILS_UNIFIED_GRID_PAGE);
 export const clearSeriesDetailsUnifiedGrid = createAction(CLEAR_SERIES_DETAILS_UNIFIED_GRID);
 export const setSeriesDetailsSort = createThunk(SET_SERIES_DETAILS_SORT);
 export const syncSeriesDetailsUnifiedGridSort = createThunk(SYNC_SERIES_DETAILS_UNIFIED_GRID_SORT);
@@ -250,7 +232,6 @@ function unifiedGridFetchDataAugmenter(getState, payload, data) {
   }
 }
 
-let unifiedGridRefreshId = 0;
 let sceneOrderGeneration = 0;
 let windowRange = {
   generation: 0,
@@ -306,47 +287,6 @@ function emptyUnifiedGridWindow() {
   };
 }
 
-function nextUnifiedGridRefreshId() {
-  unifiedGridRefreshId += 1;
-  return unifiedGridRefreshId;
-}
-
-function processUnifiedGridFetchResponse(getState, payload, response, sectionState) {
-  if (payload.refreshId != null && payload.refreshId !== unifiedGridRefreshId) {
-    return { stale: true };
-  }
-
-  if (!response) {
-    return { stale: false };
-  }
-
-  const append = payload.append === true;
-  const lastPageSize = response.records?.length ?? 0;
-  let data = response;
-  const extraSetState = { lastPageSize };
-
-  if (lastPageSize === 0 && response.page > 1) {
-    const existingItems = append ? (sectionState.items || []) : [];
-    const pageSize = response.pageSize || sectionState.pageSize || 25;
-    const totalRecords = existingItems.length;
-
-    data = {
-      ...response,
-      totalRecords,
-      totalPages: Math.max(Math.ceil(totalRecords / pageSize), 1)
-    };
-  }
-
-  return { data, extraSetState };
-}
-
-const unifiedGridFetchHandler = createFetchServerSideCollectionHandler(
-  'seriesDetails.unifiedGrid',
-  '/episode/paged',
-  unifiedGridFetchDataAugmenter,
-  processUnifiedGridFetchResponse
-);
-
 //
 // Action Handlers
 
@@ -384,52 +324,6 @@ export const actionHandlers = handleThunks({
     });
   },
 
-  ...(() => {
-    const serverSideHandlers = createServerSideCollectionHandlers(
-      'seriesDetails.unifiedGrid',
-      '/episode/paged',
-      fetchSeriesDetailsUnifiedGrid,
-      {
-        [serverSideCollectionHandlers.FETCH]: FETCH_SERIES_DETAILS_UNIFIED_GRID,
-        [serverSideCollectionHandlers.FIRST_PAGE]: GOTO_FIRST_SERIES_DETAILS_UNIFIED_GRID_PAGE
-      },
-      unifiedGridFetchDataAugmenter
-    );
-
-    serverSideHandlers[FETCH_SERIES_DETAILS_UNIFIED_GRID] = function(getState, payload, dispatch) {
-      unifiedGridFetchHandler(getState, {
-        ...payload,
-        refreshId: nextUnifiedGridRefreshId()
-      }, dispatch);
-    };
-
-    return serverSideHandlers;
-  })(),
-
-  [FETCH_MORE_SERIES_DETAILS_UNIFIED_GRID]: function(getState, payload, dispatch) {
-    const { activeSeriesId } = getState().seriesDetails;
-    const unifiedGrid = getState().seriesDetails.unifiedGrid;
-    const seriesId = payload.seriesId || activeSeriesId;
-
-    if (
-      unifiedGrid.isFetching ||
-      !unifiedGrid.isPopulated ||
-      !unifiedGrid.totalRecords ||
-      unifiedGrid.page >= unifiedGrid.totalPages ||
-      (unifiedGrid.lastPageSize === 0 && unifiedGrid.page > 1) ||
-      !seriesId
-    ) {
-      return;
-    }
-
-    unifiedGridFetchHandler(getState, {
-      page: unifiedGrid.page + 1,
-      append: true,
-      seriesId,
-      refreshId: unifiedGridRefreshId
-    }, dispatch);
-  },
-
   [SET_SERIES_DETAILS_SORT]: function(getState, payload, dispatch) {
     const {
       sortKey: currentSortKey,
@@ -458,14 +352,6 @@ export const actionHandlers = handleThunks({
     });
 
     applyEpisodeSortToUnifiedGrid(getState, dispatch);
-
-    const { view, activeSeriesId } = getState().seriesDetails;
-    const seriesId = payload.seriesId || activeSeriesId;
-
-    if (view === 'unifiedGrid' && seriesId) {
-      dispatch(clearSeriesDetailsUnifiedGrid());
-      dispatch(gotoSeriesDetailsUnifiedGridFirstPage({ seriesId }));
-    }
   },
 
   [SYNC_SERIES_DETAILS_UNIFIED_GRID_SORT]: function(getState, payload, dispatch) {
@@ -808,17 +694,7 @@ export const reducers = createHandleActions({
 
   [CLEAR_SERIES_DETAILS_UNIFIED_GRID]: createClearReducer(
     'seriesDetails.unifiedGrid',
-    {
-      isFetching: false,
-      isPopulated: false,
-      error: null,
-      items: [],
-      totalPages: 0,
-      totalRecords: 0,
-      lastPageSize: 0,
-      page: 1,
-      ...emptyUnifiedGridWindow()
-    }
+    emptyUnifiedGridWindow()
   )
 
 }, defaultState, section);

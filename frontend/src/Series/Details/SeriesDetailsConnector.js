@@ -16,8 +16,6 @@ import {
   defaultRuntimeFilter,
   fetchSeriesDetailsEpisodeOrder,
   fetchSeriesDetailsFilterBounds,
-  fetchSeriesDetailsUnifiedGrid,
-  gotoSeriesDetailsUnifiedGridFirstPage,
   section as seriesDetailsSection,
   setSeriesDetailsActiveSeries,
   setSeriesDetailsCardSize,
@@ -172,9 +170,8 @@ function createSeriesDetailsSelector() {
     (state) => state.episodes.sortDirection,
     (state) => state.settings.downloadClients,
     createClientSideCollectionSelector('episodes'),
-    (state) => state.seriesDetails.unifiedGrid.items,
     (state) => state.seriesDetails.unifiedGrid.sceneOrder,
-    (titleSlug, episodes, episodeFiles, allSeries, safeForWorkMode, view, monitorStatusFilter, qualityFilter, runtimeFilter, cardSize, maxEpisodeRuntime, unifiedGridSortKey, unifiedGridSortDirection, episodeSortKey, episodeSortDirection, downloadClients, sortedEpisodes, unifiedGridItems, sceneOrder) => {
+    (titleSlug, episodes, episodeFiles, allSeries, safeForWorkMode, view, monitorStatusFilter, qualityFilter, runtimeFilter, cardSize, maxEpisodeRuntime, unifiedGridSortKey, unifiedGridSortDirection, episodeSortKey, episodeSortDirection, downloadClients, sortedEpisodes, sceneOrder) => {
       const resolvedQualityFilter = qualityFilter ?? { minIndex: 0, maxIndex: 6 };
       const resolvedRuntimeFilter = resolveRuntimeFilter(
         runtimeFilter ?? { minMinutes: 0, maxMinutes: null },
@@ -239,14 +236,11 @@ function createSeriesDetailsSelector() {
         qualityFilter: resolvedQualityFilter,
         runtimeFilter: resolvedRuntimeFilter,
         cardSize: cardSize || 200,
-        rawQualityFilter: qualityFilter ?? { minIndex: 0, maxIndex: 6 },
-        rawRuntimeFilter: runtimeFilter ?? { minMinutes: 0, maxMinutes: null },
         maxEpisodeRuntime,
         sortKey: view === 'unifiedGrid' ? toSeriesDetailsSortKey(unifiedGridSortKey) : episodeSortKey,
         sortDirection: view === 'unifiedGrid' ? unifiedGridSortDirection : episodeSortDirection,
         selectableItems: getSeriesDetailsSelectableEpisodes({
           view,
-          unifiedGridItems,
           sceneOrder,
           episodes: sortedEpisodes.items,
           episodeFiles: episodeFileItems,
@@ -300,8 +294,6 @@ const mapDispatchToProps = (dispatch) => {
       setSeriesDetailsActiveSeries,
       fetchSeriesDetailsFilterBounds,
       fetchSeriesDetailsEpisodeOrder,
-      fetchSeriesDetailsUnifiedGrid,
-      gotoSeriesDetailsUnifiedGridFirstPage,
       clearSeriesDetailsUnifiedGrid,
       syncSeriesDetailsUnifiedGridSort,
       fetchDownloadClients
@@ -344,9 +336,6 @@ class SeriesDetailsConnector extends Component {
     const {
       id,
       view,
-      monitorStatusFilter,
-      rawQualityFilter,
-      rawRuntimeFilter,
       isSeriesRefreshing,
       allSeriesRefreshing,
       isRenamingFiles,
@@ -371,18 +360,6 @@ class SeriesDetailsConnector extends Component {
 
     if (prevProps.view !== view) {
       this.populateForView(view);
-      return;
-    }
-
-    if (
-      view === 'unifiedGrid' &&
-      (
-        prevProps.monitorStatusFilter !== monitorStatusFilter ||
-        !_.isEqual(prevProps.rawQualityFilter, rawQualityFilter) ||
-        !_.isEqual(prevProps.rawRuntimeFilter, rawRuntimeFilter)
-      )
-    ) {
-      this.refetchUnifiedGrid();
     }
   }
 
@@ -440,11 +417,6 @@ class SeriesDetailsConnector extends Component {
     this.props.fetchQueueDetails({ seriesId });
   };
 
-  refetchUnifiedGrid = () => {
-    this.props.clearSeriesDetailsUnifiedGrid();
-    this.props.gotoSeriesDetailsUnifiedGridFirstPage({ seriesId: this.props.id });
-  };
-
   populateForView = (view) => {
     const seriesId = this.props.id;
 
@@ -455,7 +427,6 @@ class SeriesDetailsConnector extends Component {
       this.props.clearEpisodes();
       this.props.clearEpisodeFiles();
       this.props.clearSeriesDetailsUnifiedGrid();
-      this.props.fetchSeriesDetailsUnifiedGrid({ seriesId });
       return;
     }
 
@@ -516,10 +487,7 @@ class SeriesDetailsConnector extends Component {
   };
 
   onSortSelect = (sortKey) => {
-    this.props.setSeriesDetailsSort({
-      sortKey,
-      seriesId: this.props.id
-    });
+    this.props.setSeriesDetailsSort({ sortKey });
   };
 
   //
@@ -548,8 +516,6 @@ SeriesDetailsConnector.propTypes = {
   titleSlug: PropTypes.string.isRequired,
   view: PropTypes.string.isRequired,
   monitorStatusFilter: PropTypes.string.isRequired,
-  rawQualityFilter: PropTypes.object.isRequired,
-  rawRuntimeFilter: PropTypes.object.isRequired,
   qualityFilter: PropTypes.object.isRequired,
   runtimeFilter: PropTypes.object.isRequired,
   maxEpisodeRuntime: PropTypes.number.isRequired,
@@ -580,8 +546,6 @@ SeriesDetailsConnector.propTypes = {
   setSeriesDetailsActiveSeries: PropTypes.func.isRequired,
   fetchSeriesDetailsFilterBounds: PropTypes.func.isRequired,
   fetchSeriesDetailsEpisodeOrder: PropTypes.func.isRequired,
-  fetchSeriesDetailsUnifiedGrid: PropTypes.func.isRequired,
-  gotoSeriesDetailsUnifiedGridFirstPage: PropTypes.func.isRequired,
   clearSeriesDetailsUnifiedGrid: PropTypes.func.isRequired,
   resetRuntimeFilterForSeriesLoad: PropTypes.func.isRequired,
   fetchDownloadClients: PropTypes.func.isRequired,

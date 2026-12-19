@@ -5,19 +5,14 @@ import findSelectedFilters from 'Utilities/Filter/findSelectedFilters';
 import getSectionState from 'Utilities/State/getSectionState';
 import { set, updateServerSideCollection } from '../baseActions';
 
-function createFetchServerSideCollectionHandler(section, url, fetchDataAugmenter, processFetchResponse) {
+function createFetchServerSideCollectionHandler(section, url, fetchDataAugmenter) {
   const [baseSection] = section.split('.');
 
   return function(getState, payload, dispatch) {
     const sectionState = getSectionState(getState(), section, true);
     const page = payload.page || sectionState.page || 1;
-    const fetchState = { isFetching: true };
 
-    if (processFetchResponse && page === 1 && payload.append !== true) {
-      fetchState.lastPageSize = 0;
-    }
-
-    dispatch(set({ section, ...fetchState }));
+    dispatch(set({ section, isFetching: true }));
 
     const data = Object.assign({ page },
       _.pick(sectionState, [
@@ -56,46 +51,19 @@ function createFetchServerSideCollectionHandler(section, url, fetchDataAugmenter
     }).request;
 
     promise.done((response) => {
-      let responseData = response;
-      let extraSetState = {};
-
-      if (processFetchResponse) {
-        const processed = processFetchResponse(getState, payload, response, sectionState) || {};
-
-        if (processed.stale) {
-          return;
-        }
-
-        responseData = processed.data;
-        extraSetState = processed.extraSetState || {};
-      }
-
       dispatch(batchActions([
-        updateServerSideCollection({
-          section,
-          data: responseData,
-          append: payload.append === true
-        }),
+        updateServerSideCollection({ section, data: response }),
 
         set({
           section,
           isFetching: false,
           isPopulated: true,
-          error: null,
-          ...extraSetState
+          error: null
         })
       ]));
     });
 
     promise.fail((xhr) => {
-      if (processFetchResponse) {
-        const processed = processFetchResponse(getState, payload, null, sectionState);
-
-        if (processed && processed.stale) {
-          return;
-        }
-      }
-
       dispatch(set({
         section,
         isFetching: false,

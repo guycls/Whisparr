@@ -110,17 +110,8 @@ interface AppState {
       titleDescending: number[];
     };
     unifiedGrid: {
-      isFetching: boolean;
-      isPopulated: boolean;
-      page: number;
-      pageSize: number;
       sortKey: string;
       sortDirection: string;
-      totalRecords: number;
-      totalPages: number;
-      lastPageSize: number;
-      error: unknown;
-      items: Episode[];
       windowPageSize: number;
       windowPages: Record<number, Episode[]>;
       windowFetchingPages: number[];
