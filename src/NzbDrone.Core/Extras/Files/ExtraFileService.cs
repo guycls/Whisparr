@@ -111,7 +111,8 @@ namespace NzbDrone.Core.Extras.Files
             }
             else
             {
-                var series = _seriesService.GetSeries(message.EpisodeFile.SeriesId);
+                // The series is already gone from the database when its files are deleted along with it
+                var series = episodeFile.Series?.Value ?? _seriesService.GetSeries(episodeFile.SeriesId);
 
                 foreach (var extra in _repository.GetFilesByEpisodeFile(episodeFile.Id))
                 {

@@ -58,7 +58,18 @@ namespace Whisparr.Http.REST
             }
             else
             {
-                var resource = GetResourceById(id);
+                TResource resource;
+
+                try
+                {
+                    resource = GetResourceById(id);
+                }
+                catch (ModelNotFoundException)
+                {
+                    // Deleted in the meantime, for example the files of a site that was just removed
+                    return;
+                }
+
                 BroadcastResourceChange(action, resource);
             }
         }
