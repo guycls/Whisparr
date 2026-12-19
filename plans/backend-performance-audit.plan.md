@@ -1,31 +1,7 @@
 ---
 name: Performance and cleanup backlog
 overview: Open bugs, performance work, dead code and simplifications for the Whisparr backend and frontend. Completed items are removed; see git history for them.
-todos:
-  - id: p1-rss-cache
-    content: "P1: Share RSS/decision snapshot between RssSyncService and GET /release with no params (R5)"
-    status: pending
-  - id: p2-route-splitting
-    content: "P2 FE: Lazy-load routes (R25)"
-    status: pending
-  - id: p2-download-parallel
-    content: "P2: Parallelize download client polling in DownloadMonitoringService (R10)"
-    status: pending
-  - id: p2-download-skip-unchanged
-    content: "P2: Skip tracking work for unchanged downloads (R11)"
-    status: pending
-  - id: p2-importlist-hashset
-    content: "P2: Use HashSet/Dictionary in ImportListSyncService checks (R12)"
-    status: pending
-  - id: p2-mediacover
-    content: "P2: Cache-Control headers for media covers (R14)"
-    status: pending
-  - id: p2-rss-async
-    content: "P2: Make RssSyncService async (R16)"
-    status: pending
-  - id: p2-queue-diff
-    content: "P2: Publish QueueUpdatedEvent only when the queue changed (R18)"
-    status: pending
+todos: []
 isProject: true
 ---
 
@@ -52,8 +28,7 @@ This file lists open work only. When an item is finished, delete it here and in 
 
 ## Suggested order
 
-1. **RSS snapshot:** R5.
-2. **P2 items.** These come from reading the code; profile before spending much time on them.
+No open items. Measure first when adding new ones: the `Commands` table of a real database holds the start and end time of every background task.
 
 ---
 
@@ -67,14 +42,9 @@ This file lists open work only. When an item is finished, delete it here and in 
 | D7 | Test performance against about 60 sites and 190,000 scenes, with one site of 130,000 scenes (was Q3) | Size of a real library | 2026-12-19 |
 | D8 | Keep the per-file delete events when a whole site is deleted (from R28) | A connection such as Stash can listen for file deletions without listening for site deletions | 2026-12-19 |
 | D9 | Remove the monitor options `recent`, `pilot`, `monitorSpecials` and `unmonitorSpecials` and the season folder setting (from R33) | Decided by the maintainer; none of them ever worked | 2026-12-19 |
-
----
-
-## Open questions
-
-| ID | Question | Blocks |
-|----|----------|--------|
-| Q4 | Is a profiler (dotTrace, MiniProfiler) available in dev? | P2 priorities |
+| D10 | Drop parallel download client polling (R10) and skipping unchanged downloads (R11) | Measured on a real setup with two clients: a refresh takes 0.3 to 0.4 s once a minute. Skipping could show outdated states, because the result depends on history, SiteRip files and scenes as well as on the download | 2026-12-19 |
+| D11 | Drop cache headers for media covers (R14) | `CacheHeaderMiddleware` already sets a lifetime of one year, and the image URL changes with the file | 2026-12-19 |
+| D12 | Drop the async RSS sync (R16) | The sync took 0.2 s, and the command framework has no async handlers | 2026-12-19 |
 
 ---
 
@@ -95,3 +65,5 @@ This file lists open work only. When an item is finished, delete it here and in 
 | 2026-12-19 | Fixed the labels that showed a raw key (R32): most had a text under another key, the others were added. Kometa image settings have readable labels, and the major update dialog links to whisparr.com. Four keys belong to options that do not work, see R33. Found R34. |
 | 2026-12-19 | Removed the four monitor options and the season folder setting and column, which the backend never supported (R33). Label tooltips show again (R34). Found R35: the fix for R24 covers only the default sort. |
 | 2026-12-19 | The site page loads the scene order once with any saved sort (R35). Checked in the browser for a saved sort, a saved runtime filter, a sort change and switching sites. |
+| 2026-12-19 | `GET /release` without parameters reuses releases fetched in the last 10 minutes (R5). Import lists use lookups and load one scene instead of a whole site (R12). The queue only notifies browsers when it changed (R18). Pages other than the site list and site page are downloaded when first opened, which takes the first load from 675 KB to 553 KB gzipped (R25). Dropped R10, R11, R14 and R16, see the decisions. |
+| 2026-12-19 | A site refresh no longer gives a scene the file of another scene released on the same day (R36). Matching uses lookups: 128,840 scenes took 0.3 s instead of 1 to 87 s, depending on their order. |
