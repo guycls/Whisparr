@@ -7,6 +7,8 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Core.Test.Framework;
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats.Jpeg;
+using SixLabors.ImageSharp.PixelFormats;
 
 namespace NzbDrone.Core.Test.MediaCoverTests
 {
@@ -51,6 +53,53 @@ namespace NzbDrone.Core.Test.MediaCoverTests
                 image.Height.Should().Be(170);
                 image.Width.Should().Be(170);
             }
+        }
+
+        [TestCase("cover.jpg")]
+        [TestCase("cover.png")]
+        [TestCase("cover.gif")]
+        [TestCase("cover.bmp")]
+        [TestCase("cover.webp")]
+        public void should_resize_supported_formats(string sourceName)
+        {
+            // Covers are named after their type, so the extension can differ from the content
+            var sourceFile = Path.Combine(TempFolder, sourceName);
+            var mainFile = Path.Combine(TempFolder, "poster-main.jpg");
+            var resizedFile = Path.Combine(TempFolder, "poster-250.jpg");
+
+            using (var image = new Image<Rgb24>(600, 500))
+            {
+                image.Save(sourceFile);
+            }
+
+            File.Move(sourceFile, mainFile);
+
+            Subject.Resize(mainFile, resizedFile, 250);
+
+            var info = Image.Identify(resizedFile);
+
+            info.Metadata.DecodedImageFormat.Should().Be(JpegFormat.Instance);
+            info.Width.Should().Be(300);
+            info.Height.Should().Be(250);
+        }
+
+        [Test]
+        public void should_not_decode_tiff()
+        {
+            var sourceFile = Path.Combine(TempFolder, "cover.tiff");
+            var mainFile = Path.Combine(TempFolder, "tiff-main.jpg");
+            var resizedFile = Path.Combine(TempFolder, "tiff-250.jpg");
+
+            using (var image = new Image<Rgb24>(600, 500))
+            {
+                image.Save(sourceFile);
+            }
+
+            File.Move(sourceFile, mainFile);
+
+            Assert.Throws<UnknownImageFormatException>(() => Subject.Resize(mainFile, resizedFile, 250));
+
+            File.Exists(resizedFile).Should().BeFalse();
         }
 
         [Test]
