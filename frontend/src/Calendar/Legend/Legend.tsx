@@ -1,0 +1,150 @@
+import Box from '@mui/material/Box';
+import React from 'react';
+import { icons, kinds } from 'Helpers/Props';
+import translate from 'Utilities/String/translate';
+import LegendIconItem from './LegendIconItem';
+import LegendItem from './LegendItem';
+
+interface LegendProps {
+  view: string;
+  showFinaleIcon: boolean;
+  showSpecialIcon: boolean;
+  showCutoffUnmetIcon: boolean;
+  fullColorEvents: boolean;
+  colorImpairedMode: boolean;
+}
+
+function Legend(props: LegendProps) {
+  const {
+    view,
+    showFinaleIcon,
+    showSpecialIcon,
+    showCutoffUnmetIcon,
+    fullColorEvents,
+    colorImpairedMode,
+  } = props;
+
+  const iconsToShow = [];
+  const isAgendaView = view === 'agenda';
+
+  if (showFinaleIcon) {
+    iconsToShow.push(
+      <LegendIconItem
+        name="Finale"
+        icon={icons.INFO}
+        kind={fullColorEvents ? kinds.DEFAULT : kinds.WARNING}
+        tooltip={translate('CalendarLegendFinaleTooltip')}
+      />
+    );
+  }
+
+  if (showSpecialIcon) {
+    iconsToShow.push(
+      <LegendIconItem
+        name="Special"
+        icon={icons.INFO}
+        kind={kinds.PINK}
+        darken={fullColorEvents}
+        tooltip={translate('SpecialEpisode')}
+      />
+    );
+  }
+
+  if (showCutoffUnmetIcon) {
+    iconsToShow.push(
+      <LegendIconItem
+        name="Cutoff Not Met"
+        icon={icons.EPISODE_FILE}
+        kind={fullColorEvents ? kinds.DEFAULT : kinds.WARNING}
+        tooltip={translate('QualityCutoffNotMet')}
+      />
+    );
+  }
+
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        mt: '10px',
+        py: '3px',
+      }}
+    >
+      <div>
+        <LegendItem
+          status="unaired"
+          tooltip={translate('CalendarLegendUnairedTooltip')}
+          isAgendaView={isAgendaView}
+          fullColorEvents={fullColorEvents}
+          colorImpairedMode={colorImpairedMode}
+        />
+
+        <LegendItem
+          status="unmonitored"
+          tooltip={translate('CalendarLegendUnmonitoredTooltip')}
+          isAgendaView={isAgendaView}
+          fullColorEvents={fullColorEvents}
+          colorImpairedMode={colorImpairedMode}
+        />
+      </div>
+
+      <div>
+        <LegendItem
+          status="onAir"
+          name="On Air"
+          tooltip={translate('CalendarLegendOnAirTooltip')}
+          isAgendaView={isAgendaView}
+          fullColorEvents={fullColorEvents}
+          colorImpairedMode={colorImpairedMode}
+        />
+
+        <LegendItem
+          status="missing"
+          tooltip={translate('CalendarLegendMissingTooltip')}
+          isAgendaView={isAgendaView}
+          fullColorEvents={fullColorEvents}
+          colorImpairedMode={colorImpairedMode}
+        />
+      </div>
+
+      <div>
+        <LegendItem
+          status="downloading"
+          tooltip={translate('CalendarLegendDownloadingTooltip')}
+          isAgendaView={isAgendaView}
+          fullColorEvents={fullColorEvents}
+          colorImpairedMode={colorImpairedMode}
+        />
+
+        <LegendItem
+          status="downloaded"
+          tooltip={translate('CalendarLegendDownloadedTooltip')}
+          isAgendaView={isAgendaView}
+          fullColorEvents={fullColorEvents}
+          colorImpairedMode={colorImpairedMode}
+        />
+      </div>
+
+      <div>
+        <LegendIconItem
+          name="Premiere"
+          icon={icons.INFO}
+          kind={kinds.INFO}
+          darken={true}
+          tooltip={translate('CalendarLegendPremiereTooltip')}
+        />
+
+        {iconsToShow[0]}
+      </div>
+
+      {iconsToShow.length > 1 && (
+        <div>
+          {iconsToShow[1]}
+          {iconsToShow[2]}
+        </div>
+      )}
+    </Box>
+  );
+}
+
+export default Legend;

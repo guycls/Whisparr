@@ -1,9 +1,9 @@
-import ModelBase from 'App/ModelBase';
+import { AnyObject } from 'typings/dynamic';
 
-function hasDifferentItems<T extends ModelBase>(
+function hasDifferentItems<T extends AnyObject>(
   prevItems: T[],
   currentItems: T[],
-  idProp: keyof T = 'id'
+  idProp = 'id'
 ) {
   if (prevItems === currentItems) {
     return false;

@@ -4,6 +4,7 @@ import { createSelector } from 'reselect';
 import AppState from 'App/State/AppState';
 import FilterModal from 'Components/Filter/FilterModal';
 import { setSeriesFilter } from 'Store/Actions/seriesIndexActions';
+import { PropsOf } from 'typings/props';
 
 function createSeriesSelector() {
   return createSelector(
@@ -23,7 +24,14 @@ function createFilterBuilderPropsSelector() {
   );
 }
 
-interface SeriesIndexFilterModalProps {
+interface SeriesIndexFilterModalProps
+  extends Omit<
+    PropsOf<typeof FilterModal>,
+    | 'sectionItems'
+    | 'filterBuilderProps'
+    | 'customFilterType'
+    | 'dispatchSetFilter'
+  > {
   isOpen: boolean;
 }
 

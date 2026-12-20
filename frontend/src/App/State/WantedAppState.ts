@@ -1,9 +1,19 @@
-import AppSectionState from 'App/State/AppSectionState';
+import AppSectionState, {
+  AppSectionFilterState,
+  PagedAppSectionState,
+  TableAppSectionState,
+} from 'App/State/AppSectionState';
 import Episode from 'Episode/Episode';
 
-type WantedCutoffUnmetAppState = AppSectionState<Episode>;
+interface WantedSectionAppState
+  extends AppSectionState<Episode>,
+    AppSectionFilterState<Episode>,
+    PagedAppSectionState,
+    TableAppSectionState {}
 
-type WantedMissingAppState = AppSectionState<Episode>;
+type WantedCutoffUnmetAppState = WantedSectionAppState;
+
+type WantedMissingAppState = WantedSectionAppState;
 
 interface WantedAppState {
   cutoffUnmet: WantedCutoffUnmetAppState;

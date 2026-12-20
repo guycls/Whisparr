@@ -9,7 +9,7 @@ A missing text match is only a lead. Delete code after a build without it succee
 
 ## Find candidates
 
-**Frontend files:** follow imports from `frontend/src/index.ts`, resolving `.ts`, then `.tsx`, then `.js`. Compare the result with the modules in a production build, which webpack lists with `--json`. If a `.js` file has a TypeScript twin, the `.js` file is the dead one.
+**Frontend files:** follow imports from `frontend/src/index.ts`, resolving `.ts`, then `.tsx`. Compare the result with the modules in a production build, which webpack lists with `--json`.
 
 **Backend types and members:** scan the compiled assemblies for references, then search the source for each candidate.
 

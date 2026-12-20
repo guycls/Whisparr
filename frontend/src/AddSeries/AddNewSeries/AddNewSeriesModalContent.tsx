@@ -1,0 +1,301 @@
+import Box from '@mui/material/Box';
+import React, { Component } from 'react';
+import SeriesMonitoringOptionsPopoverContent from 'AddSeries/SeriesMonitoringOptionsPopoverContent';
+import SeriesTypePopoverContent from 'AddSeries/SeriesTypePopoverContent';
+import { Error } from 'App/State/AppSectionState';
+import CheckInput from 'Components/Form/CheckInput';
+import Form from 'Components/Form/Form';
+import FormGroup from 'Components/Form/FormGroup';
+import FormInputGroup from 'Components/Form/FormInputGroup';
+import FormLabel from 'Components/Form/FormLabel';
+import Icon from 'Components/Icon';
+import SpinnerButton from 'Components/Link/SpinnerButton';
+import ModalBody from 'Components/Modal/ModalBody';
+import ModalContent from 'Components/Modal/ModalContent';
+import ModalFooter from 'Components/Modal/ModalFooter';
+import ModalHeader from 'Components/Modal/ModalHeader';
+import Popover from 'Components/Tooltip/Popover';
+import { icons, inputTypes, kinds, tooltipPositions } from 'Helpers/Props';
+import { Image } from 'Series/Series';
+import SeriesPoster from 'Series/SeriesPoster';
+import { AnyObject } from 'typings/dynamic';
+import { InputChanged } from 'typings/inputs';
+import translate from 'Utilities/String/translate';
+
+interface AddNewSeriesModalContentProps {
+  title: string;
+  year: number;
+  overview?: string;
+  images: Image[];
+  isAdding: boolean;
+  addError?: Error | null;
+  rootFolderPath: AnyObject;
+  monitor: AnyObject;
+  seriesType: AnyObject;
+  qualityProfileId: AnyObject;
+  searchForMissingEpisodes: AnyObject;
+  searchForCutoffUnmetEpisodes: AnyObject;
+  folder: string;
+  tags: AnyObject;
+  isSmallScreen: boolean;
+  isWindows: boolean;
+  onModalClose(): void;
+  onInputChange(change: InputChanged): void;
+  onAddSeriesPress(): void;
+  safeForWorkMode?: boolean;
+}
+
+class AddNewSeriesModalContent extends Component<AddNewSeriesModalContentProps> {
+  //
+  // Listeners
+
+  onQualityProfileIdChange = ({ value }: InputChanged) => {
+    this.props.onInputChange({
+      name: 'qualityProfileId',
+      value: parseInt(value),
+    });
+  };
+
+  onAddSeriesPress = () => {
+    this.props.onAddSeriesPress();
+  };
+
+  //
+  // Render
+
+  render() {
+    const {
+      title,
+      year,
+      overview,
+      images,
+      isAdding,
+      rootFolderPath,
+      monitor,
+      seriesType,
+      qualityProfileId,
+      searchForMissingEpisodes,
+      searchForCutoffUnmetEpisodes,
+      folder,
+      tags,
+      isSmallScreen,
+      isWindows,
+      onModalClose,
+      onInputChange,
+      safeForWorkMode,
+      ...otherProps
+    } = this.props;
+
+    return (
+      <ModalContent onModalClose={onModalClose}>
+        <ModalHeader>
+          {title}
+
+          {!title.contains(year) && !!year && (
+            <Box
+              component="span"
+              sx={{ ml: '5px', color: 'var(--disabledColor)' }}
+            >
+              ({year})
+            </Box>
+          )}
+        </ModalHeader>
+
+        <ModalBody>
+          <Box sx={{ display: 'flex' }}>
+            {isSmallScreen ? null : (
+              <Box
+                sx={{
+                  flex: '0 0 170px',
+                  mr: '20px',
+                  maxWidth: 250,
+                  maxHeight: 250,
+                  '& img': {
+                    objectFit: 'contain',
+                    maxWidth: 250,
+                    maxHeight: 250,
+                  },
+                }}
+              >
+                <SeriesPoster
+                  blur={safeForWorkMode}
+                  images={images}
+                  size={250}
+                />
+              </Box>
+            )}
+
+            <Box sx={{ flexGrow: 1 }}>
+              {overview ? <Box sx={{ mb: '30px' }}>{overview}</Box> : null}
+
+              <Form {...otherProps}>
+                <FormGroup>
+                  <FormLabel>{translate('RootFolder')}</FormLabel>
+
+                  <FormInputGroup
+                    type={inputTypes.ROOT_FOLDER_SELECT}
+                    name="rootFolderPath"
+                    valueOptions={{
+                      seriesFolder: folder,
+                      isWindows,
+                    }}
+                    selectedValueOptions={{
+                      seriesFolder: folder,
+                      isWindows,
+                    }}
+                    helpText={translate('AddNewSiteRootFolderHelpText', {
+                      folder,
+                    })}
+                    onChange={onInputChange}
+                    {...rootFolderPath}
+                  />
+                </FormGroup>
+
+                <FormGroup>
+                  <FormLabel>
+                    {translate('Monitor')}
+
+                    <Popover
+                      anchor={
+                        <Box
+                          component="span"
+                          sx={{ ml: '8px', display: 'inline-flex' }}
+                        >
+                          <Icon name={icons.INFO} />
+                        </Box>
+                      }
+                      title={translate('MonitoringOptions')}
+                      body={<SeriesMonitoringOptionsPopoverContent />}
+                      position={tooltipPositions.RIGHT}
+                    />
+                  </FormLabel>
+
+                  <FormInputGroup
+                    type={inputTypes.MONITOR_EPISODES_SELECT}
+                    name="monitor"
+                    onChange={onInputChange}
+                    {...monitor}
+                  />
+                </FormGroup>
+
+                <FormGroup>
+                  <FormLabel>
+                    {translate('SeriesType')}
+
+                    <Popover
+                      anchor={
+                        <Box
+                          component="span"
+                          sx={{ ml: '8px', display: 'inline-flex' }}
+                        >
+                          <Icon name={icons.INFO} />
+                        </Box>
+                      }
+                      title={translate('SeriesTypes')}
+                      body={<SeriesTypePopoverContent />}
+                      position={tooltipPositions.RIGHT}
+                    />
+                  </FormLabel>
+
+                  <FormInputGroup
+                    type={inputTypes.SERIES_TYPE_SELECT}
+                    name="seriesType"
+                    onChange={onInputChange}
+                    {...seriesType}
+                  />
+                </FormGroup>
+
+                <FormGroup>
+                  <FormLabel>{translate('QualityProfile')}</FormLabel>
+
+                  <FormInputGroup
+                    type={inputTypes.QUALITY_PROFILE_SELECT}
+                    name="qualityProfileId"
+                    onChange={this.onQualityProfileIdChange}
+                    {...qualityProfileId}
+                  />
+                </FormGroup>
+
+                <FormGroup>
+                  <FormLabel>{translate('Tags')}</FormLabel>
+
+                  <FormInputGroup
+                    type={inputTypes.TAG}
+                    name="tags"
+                    onChange={onInputChange}
+                    {...tags}
+                  />
+                </FormGroup>
+              </Form>
+            </Box>
+          </Box>
+        </ModalBody>
+
+        <ModalFooter
+          sx={{
+            display: { xs: 'block', md: 'flex' },
+            textAlign: { xs: 'center', md: 'right' },
+          }}
+        >
+          <div>
+            <Box
+              component="label"
+              sx={{ display: 'flex', justifyContent: 'flex-end', mt: '2px' }}
+            >
+              <Box component="span" sx={{ mr: '8px', fontWeight: 'normal' }}>
+                {translate('AddNewSiteSearchForMissingEpisodes')}
+              </Box>
+
+              <Box sx={{ flex: '0 1 0' }}>
+                <CheckInput
+                  name="searchForMissingEpisodes"
+                  onChange={onInputChange}
+                  {...searchForMissingEpisodes}
+                />
+              </Box>
+            </Box>
+
+            <Box
+              component="label"
+              sx={{ display: 'flex', justifyContent: 'flex-end', mt: '2px' }}
+            >
+              <Box component="span" sx={{ mr: '8px', fontWeight: 'normal' }}>
+                {translate('AddNewSiteSearchForCutoffUnmetEpisodes')}
+              </Box>
+
+              <Box sx={{ flex: '0 1 0' }}>
+                <CheckInput
+                  name="searchForCutoffUnmetEpisodes"
+                  onChange={onInputChange}
+                  {...searchForCutoffUnmetEpisodes}
+                />
+              </Box>
+            </Box>
+          </div>
+
+          <Box
+            sx={{
+              mt: { xs: '10px', md: 0 },
+              '& .MuiButton-root': {
+                overflow: 'hidden',
+                maxWidth: '100%',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              },
+            }}
+          >
+            <SpinnerButton
+              kind={kinds.SUCCESS}
+              isSpinning={isAdding}
+              onPress={this.onAddSeriesPress}
+            >
+              {translate('AddSiteWithTitle', { title })}
+            </SpinnerButton>
+          </Box>
+        </ModalFooter>
+      </ModalContent>
+    );
+  }
+}
+
+export default AddNewSeriesModalContent;

@@ -1,6 +1,6 @@
-import ModelBase from 'App/ModelBase';
+import { AnyObject } from 'typings/dynamic';
 
-function hasDifferentItemsOrOrder<T extends ModelBase>(
+function hasDifferentItemsOrOrder<T extends AnyObject>(
   prevItems: T[],
   currentItems: T[],
   idProp: keyof T = 'id'

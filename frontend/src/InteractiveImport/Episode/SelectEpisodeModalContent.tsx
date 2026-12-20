@@ -50,7 +50,7 @@ const columns = [
 
 function episodesSelector() {
   return createSelector(
-    createClientSideCollectionSelector('episodeSelection'),
+    createClientSideCollectionSelector<EpisodesAppState>('episodeSelection'),
     (episodes: EpisodesAppState) => {
       return episodes;
     }
@@ -199,55 +199,57 @@ function SelectEpisodeModalContent(props: SelectEpisodeModalContentProps) {
       </ModalHeader>
 
       <ModalBody scrollDirection={scrollDirections.NONE}>
-        <Box sx={{ display: 'flex', flex: '1 1 auto', flexDirection: 'column' }}>
-        <Box sx={{ flex: '0 0 auto', mb: '20px' }}>
-          <TextInput
-            placeholder={translate('FilterEpisodesPlaceholder')}
-            name="filter"
-            value={filter}
-            autoFocus={true}
-            onChange={onFilterChange}
-          />
-        </Box>
+        <Box
+          sx={{ display: 'flex', flex: '1 1 auto', flexDirection: 'column' }}
+        >
+          <Box sx={{ flex: '0 0 auto', mb: '20px' }}>
+            <TextInput
+              placeholder={translate('FilterEpisodesPlaceholder')}
+              name="filter"
+              value={filter}
+              autoFocus={true}
+              onChange={onFilterChange}
+            />
+          </Box>
 
-        <Scroller sx={{ flex: '1 1 auto' }} autoFocus={false}>
-          {isFetching ? <LoadingIndicator /> : null}
+          <Scroller sx={{ flex: '1 1 auto' }} autoFocus={false}>
+            {isFetching ? <LoadingIndicator /> : null}
 
-          {error ? <div>{errorMessage}</div> : null}
+            {error ? <div>{errorMessage}</div> : null}
 
-          {isPopulated && !!items.length ? (
-            <Table
-              columns={columns}
-              selectAll={true}
-              allSelected={allSelected}
-              allUnselected={allUnselected}
-              sortKey={sortKey}
-              sortDirection={sortDirection}
-              onSortPress={onSortPress}
-              onSelectAllChange={onSelectAllChange}
-            >
-              <TableBody>
-                {items.map((item) => {
-                  return item.title.toLowerCase().includes(filter) ? (
-                    <SelectEpisodeRow
-                      key={item.id}
-                      id={item.id}
-                      title={item.title}
-                      actors={item.actors}
-                      releaseDate={item.releaseDate}
-                      isSelected={selectedState[item.id]}
-                      onSelectedChange={onSelectedChange}
-                    />
-                  ) : null;
-                })}
-              </TableBody>
-            </Table>
-          ) : null}
+            {isPopulated && !!items.length ? (
+              <Table
+                columns={columns}
+                selectAll={true}
+                allSelected={allSelected}
+                allUnselected={allUnselected}
+                sortKey={sortKey}
+                sortDirection={sortDirection}
+                onSortPress={onSortPress}
+                onSelectAllChange={onSelectAllChange}
+              >
+                <TableBody>
+                  {items.map((item) => {
+                    return item.title.toLowerCase().includes(filter) ? (
+                      <SelectEpisodeRow
+                        key={item.id}
+                        id={item.id}
+                        title={item.title}
+                        actors={item.actors}
+                        releaseDate={item.releaseDate}
+                        isSelected={selectedState[item.id]}
+                        onSelectedChange={onSelectedChange}
+                      />
+                    ) : null;
+                  })}
+                </TableBody>
+              </Table>
+            ) : null}
 
-          {isPopulated && !items.length
-            ? translate('NoEpisodesFoundForSelectedYear')
-            : null}
-        </Scroller>
+            {isPopulated && !items.length
+              ? translate('NoEpisodesFoundForSelectedYear')
+              : null}
+          </Scroller>
         </Box>
       </ModalBody>
 

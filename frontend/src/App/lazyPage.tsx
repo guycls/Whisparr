@@ -37,7 +37,7 @@ function lazyPage(load: () => Promise<Page>) {
       const info = { componentStack: '' };
 
       return {
-        default: () => <PageContentError error={error} info={info} />,
+        default: () => <PageContentError error={error as Error} info={info} />,
       };
     }
   });

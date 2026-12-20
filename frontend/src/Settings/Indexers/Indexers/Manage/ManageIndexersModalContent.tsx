@@ -22,7 +22,7 @@ import {
   setManageIndexersSort,
 } from 'Store/Actions/settingsActions';
 import createClientSideCollectionSelector from 'Store/Selectors/createClientSideCollectionSelector';
-import { SelectStateInputProps } from 'typings/props';
+import { CheckInputChanged } from 'typings/inputs';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import translate from 'Utilities/String/translate';
 import getSelectedIds from 'Utilities/Table/getSelectedIds';
@@ -99,7 +99,7 @@ function ManageIndexersModalContent(props: ManageIndexersModalContentProps) {
     sortKey,
     sortDirection,
   }: IndexerAppState = useSelector(
-    createClientSideCollectionSelector('settings.indexers')
+    createClientSideCollectionSelector<IndexerAppState>('settings.indexers')
   );
   const dispatch = useDispatch();
 
@@ -185,7 +185,7 @@ function ManageIndexersModalContent(props: ManageIndexersModalContentProps) {
   );
 
   const onSelectAllChange = useCallback(
-    ({ value }: SelectStateInputProps) => {
+    ({ value }: CheckInputChanged) => {
       setSelectState({ type: value ? 'selectAll' : 'unselectAll', items });
     },
     [items, setSelectState]

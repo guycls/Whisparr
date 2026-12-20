@@ -1,5 +1,7 @@
 import { FilterBuilderProp } from 'App/State/AppState';
 
+export type FilterValue = boolean | string | number;
+
 interface FilterBuilderRowOnChangeProps {
   name: string;
   value: unknown[];
@@ -7,10 +9,12 @@ interface FilterBuilderRowOnChangeProps {
 
 interface FilterBuilderRowValueProps {
   filterType?: string;
-  filterValue: string | number | object | string[] | number[] | object[];
-  selectedFilterBuilderProp: FilterBuilderProp<unknown>;
-  sectionItem: unknown[];
-  onChange: (payload: FilterBuilderRowOnChangeProps) => void;
+  filterValue: FilterValue[];
+  // The items of the section that is filtered
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  selectedFilterBuilderProp: FilterBuilderProp<any>;
+  sectionItems?: unknown[];
+  onChange(payload: FilterBuilderRowOnChangeProps): void;
 }
 
 export default FilterBuilderRowValueProps;

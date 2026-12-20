@@ -2,11 +2,16 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Modal from 'Components/Modal/Modal';
 import usePrevious from 'Helpers/Hooks/usePrevious';
 import { sizes } from 'Helpers/Props';
+import { PropsOf } from 'typings/props';
 import translate from 'Utilities/String/translate';
 import InteractiveImportSelectFolderModalContent from './Folder/InteractiveImportSelectFolderModalContent';
 import InteractiveImportModalContent from './Interactive/InteractiveImportModalContent';
 
-interface InteractiveImportModalProps {
+interface InteractiveImportModalProps
+  extends Omit<
+    PropsOf<typeof InteractiveImportModalContent>,
+    'folder' | 'downloadId' | 'modalTitle' | 'onModalClose'
+  > {
   isOpen: boolean;
   folder?: string;
   downloadId?: string;

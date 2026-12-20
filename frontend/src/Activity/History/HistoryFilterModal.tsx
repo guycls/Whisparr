@@ -4,6 +4,7 @@ import { createSelector } from 'reselect';
 import AppState from 'App/State/AppState';
 import FilterModal from 'Components/Filter/FilterModal';
 import { setHistoryFilter } from 'Store/Actions/historyActions';
+import { PropsOf } from 'typings/props';
 
 function createHistorySelector() {
   return createSelector(
@@ -23,7 +24,14 @@ function createFilterBuilderPropsSelector() {
   );
 }
 
-interface HistoryFilterModalProps {
+interface HistoryFilterModalProps
+  extends Omit<
+    PropsOf<typeof FilterModal>,
+    | 'sectionItems'
+    | 'filterBuilderProps'
+    | 'customFilterType'
+    | 'dispatchSetFilter'
+  > {
   isOpen: boolean;
 }
 

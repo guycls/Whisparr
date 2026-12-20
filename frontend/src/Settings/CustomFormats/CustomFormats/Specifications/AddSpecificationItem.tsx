@@ -1,0 +1,153 @@
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
+import React, { Component } from 'react';
+import Button from 'Components/Link/Button';
+import Link from 'Components/Link/Link';
+import Menu from 'Components/Menu/Menu';
+import MenuContent from 'Components/Menu/MenuContent';
+import { sizes } from 'Helpers/Props';
+import { AnyObject } from 'typings/dynamic';
+import translate from 'Utilities/String/translate';
+import AddSpecificationPresetMenuItem from './AddSpecificationPresetMenuItem';
+
+interface AddSpecificationItemProps {
+  implementation: string;
+  implementationName: string;
+  infoLink: string;
+  presets?: AnyObject[];
+  onSpecificationSelect(payload: { implementation: string }): void;
+}
+
+class AddSpecificationItem extends Component<AddSpecificationItemProps> {
+  //
+  // Listeners
+
+  onSpecificationSelect = () => {
+    const { implementation } = this.props;
+
+    this.props.onSpecificationSelect({ implementation });
+  };
+
+  //
+  // Render
+
+  render() {
+    const {
+      implementation,
+      implementationName,
+      infoLink,
+      presets,
+      onSpecificationSelect,
+    } = this.props;
+
+    const hasPresets = !!presets && !!presets.length;
+
+    return (
+      <Box
+        sx={(theme) => ({
+          position: 'relative',
+          width: 300,
+          height: 100,
+          m: theme.spacing(1.25),
+          borderRadius: '3px',
+          bgcolor: theme.palette.background.paper,
+          boxShadow: 1,
+          color: theme.palette.text.primary,
+        })}
+      >
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            '& .MuiButton-root': {
+              width: '100%',
+              height: '100%',
+              minWidth: 0,
+              p: 0,
+              borderRadius: 0,
+            },
+          }}
+        >
+          <Link onPress={this.onSpecificationSelect} />
+        </Box>
+
+        <Box
+          sx={(theme) => ({
+            position: 'absolute',
+            inset: 0,
+            p: theme.spacing(1.25),
+            pointerEvents: 'none',
+            userSelect: 'none',
+            '& a, & button': {
+              pointerEvents: 'all',
+            },
+          })}
+        >
+          <Typography
+            sx={{
+              textAlign: 'center',
+              fontWeight: 300,
+              fontSize: 24,
+            }}
+          >
+            {implementationName}
+          </Typography>
+
+          <Box
+            sx={(theme) => ({
+              mt: theme.spacing(2.5),
+              textAlign: 'right',
+            })}
+          >
+            {hasPresets && (
+              <span>
+                <Button size={sizes.SMALL} onPress={this.onSpecificationSelect}>
+                  {translate('Custom')}
+                </Button>
+
+                <Box
+                  component="span"
+                  sx={(theme) => ({
+                    display: 'inline-block',
+                    mx: theme.spacing(0.625),
+                  })}
+                >
+                  <Menu>
+                    <Button size={sizes.SMALL}>
+                      {translate('Presets')}
+                      <Box
+                        component="span"
+                        sx={(theme) => ({ ml: theme.spacing(0.625) })}
+                      >
+                        {'\u25BE'}
+                      </Box>
+                    </Button>
+
+                    <MenuContent>
+                      {presets.map((preset, index) => {
+                        return (
+                          <AddSpecificationPresetMenuItem
+                            key={index}
+                            name={preset.name}
+                            implementation={implementation}
+                            onPress={onSpecificationSelect}
+                          />
+                        );
+                      })}
+                    </MenuContent>
+                  </Menu>
+                </Box>
+              </span>
+            )}
+
+            <Button to={infoLink} size={sizes.SMALL}>
+              {translate('MoreInfo')}
+            </Button>
+          </Box>
+        </Box>
+      </Box>
+    );
+  }
+}
+
+export default AddSpecificationItem;

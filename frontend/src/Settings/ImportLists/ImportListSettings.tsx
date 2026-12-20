@@ -1,0 +1,118 @@
+import React, { Component, Fragment } from 'react';
+import PageContent from 'Components/Page/PageContent';
+import PageContentBody from 'Components/Page/PageContentBody';
+import PageToolbarButton from 'Components/Page/Toolbar/PageToolbarButton';
+import PageToolbarSeparator from 'Components/Page/Toolbar/PageToolbarSeparator';
+import { icons } from 'Helpers/Props';
+import SettingsToolbarConnector from 'Settings/SettingsToolbarConnector';
+import { AnyObject } from 'typings/dynamic';
+import translate from 'Utilities/String/translate';
+import ImportListsExclusions from './ImportListExclusions/ImportListExclusions';
+import ImportListsConnector from './ImportLists/ImportListsConnector';
+import ManageImportListsModal from './ImportLists/Manage/ManageImportListsModal';
+
+interface ImportListSettingsProps {
+  isTestingAll: boolean;
+  dispatchTestAllImportLists(payload?: AnyObject): void;
+}
+
+interface ImportListSettingsState {
+  isSaving?: boolean;
+  hasPendingChanges: boolean;
+  isManageImportListsOpen: boolean;
+}
+
+class ImportListSettings extends Component<
+  ImportListSettingsProps,
+  ImportListSettingsState
+> {
+  // Nothing sets this ref or isSaving, because the list options are not shown here
+  _listOptions?: AnyObject;
+
+  //
+  // Lifecycle
+
+  constructor(props: ImportListSettingsProps, context: unknown) {
+    super(props, context);
+
+    this.state = {
+      hasPendingChanges: false,
+      isManageImportListsOpen: false,
+    };
+  }
+
+  //
+  // Listeners
+
+  setListOptionsRef = (ref: AnyObject) => {
+    this._listOptions = ref;
+  };
+
+  onManageImportListsPress = () => {
+    this.setState({ isManageImportListsOpen: true });
+  };
+
+  onManageImportListsModalClose = () => {
+    this.setState({ isManageImportListsOpen: false });
+  };
+
+  onHasPendingChange = (hasPendingChanges: boolean) => {
+    this.setState({
+      hasPendingChanges,
+    });
+  };
+
+  onSavePress = () => {
+    (this._listOptions as AnyObject).getWrappedInstance().save();
+  };
+
+  //
+  // Render
+
+  render() {
+    const { isTestingAll, dispatchTestAllImportLists } = this.props;
+
+    const { isSaving, hasPendingChanges, isManageImportListsOpen } = this.state;
+
+    return (
+      <PageContent title={translate('ImportListSettings')}>
+        <SettingsToolbarConnector
+          isSaving={isSaving}
+          hasPendingChanges={hasPendingChanges}
+          additionalButtons={
+            <Fragment>
+              <PageToolbarSeparator />
+
+              <PageToolbarButton
+                label={translate('TestAllLists')}
+                iconName={icons.TEST}
+                isSpinning={isTestingAll}
+                onPress={dispatchTestAllImportLists}
+              />
+
+              <PageToolbarButton
+                label={translate('ManageLists')}
+                iconName={icons.MANAGE}
+                onPress={this.onManageImportListsPress}
+              />
+            </Fragment>
+          }
+          onSavePress={this.onSavePress}
+        />
+
+        <PageContentBody>
+          <ImportListsConnector />
+
+          <ImportListsExclusions />
+
+          <ManageImportListsModal
+            isOpen={isManageImportListsOpen}
+            onModalClose={this.onManageImportListsModalClose}
+          />
+        </PageContentBody>
+      </PageContent>
+    );
+  }
+}
+
+export default ImportListSettings;

@@ -153,7 +153,7 @@ module.exports = (env) => {
     module: {
       rules: [
         {
-          test: /\.worker\.js$/,
+          test: /\.worker\.[jt]s$/,
           use: {
             loader: 'worker-loader',
             options: {

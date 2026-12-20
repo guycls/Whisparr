@@ -1,0 +1,275 @@
+import Box from '@mui/material/Box';
+import moment from 'moment';
+import React, { Component } from 'react';
+import calendarStatusSx from 'Calendar/calendarStatusSx';
+import CalendarEventQueueDetails from 'Calendar/Events/CalendarEventQueueDetails';
+import getStatusStyle from 'Calendar/getStatusStyle';
+import Icon from 'Components/Icon';
+import Link from 'Components/Link/Link';
+import EpisodeDetailsModal from 'Episode/EpisodeDetailsModal';
+import episodeEntities from 'Episode/episodeEntities';
+import { EpisodeFile } from 'EpisodeFile/EpisodeFile';
+import { icons, kinds } from 'Helpers/Props';
+import Series from 'Series/Series';
+import { AnyObject } from 'typings/dynamic';
+import { PropsOf } from 'typings/props';
+import formatTime from 'Utilities/Date/formatTime';
+import translate from 'Utilities/String/translate';
+
+interface AgendaEventProps {
+  id: number;
+  series: Series;
+  episodeFile?: EpisodeFile;
+  title: string;
+  seasonNumber: number;
+  absoluteEpisodeNumber?: number;
+  releaseDate: string;
+  monitored: boolean;
+  unverifiedSceneNumbering?: boolean;
+  hasFile: boolean;
+  grabbed?: boolean;
+  queueItem?: AnyObject | null;
+  showDate: boolean;
+  showEpisodeInformation: boolean;
+  showFinaleIcon: boolean;
+  showSpecialIcon: boolean;
+  showCutoffUnmetIcon: boolean;
+  timeFormat: string;
+  longDateFormat: string;
+  colorImpairedMode: boolean;
+}
+
+interface AgendaEventState {
+  isDetailsModalOpen: boolean;
+}
+
+class AgendaEvent extends Component<AgendaEventProps, AgendaEventState> {
+  //
+  // Lifecycle
+
+  constructor(props: AgendaEventProps, context: unknown) {
+    super(props, context);
+
+    this.state = {
+      isDetailsModalOpen: false,
+    };
+  }
+
+  //
+  // Listeners
+
+  onPress = () => {
+    this.setState({ isDetailsModalOpen: true });
+  };
+
+  onDetailsModalClose = () => {
+    this.setState({ isDetailsModalOpen: false });
+  };
+
+  //
+  // Render
+
+  render() {
+    const {
+      id,
+      series,
+      episodeFile,
+      title,
+      seasonNumber,
+
+      releaseDate,
+      monitored,
+      unverifiedSceneNumbering,
+      hasFile,
+      grabbed,
+      queueItem,
+      showDate,
+      showEpisodeInformation,
+      showCutoffUnmetIcon,
+      timeFormat,
+      longDateFormat,
+      colorImpairedMode,
+    } = this.props;
+
+    const startTime = moment(releaseDate);
+    const endTime = moment(releaseDate).add(series.runtime, 'minutes');
+    const downloading = !!(queueItem || grabbed);
+    const isMonitored = series.monitored && monitored;
+    const statusStyle = getStatusStyle(
+      hasFile,
+      downloading,
+      startTime,
+      endTime,
+      isMonitored
+    );
+
+    const statusIconStyle = {
+      marginLeft: 3,
+      cursor: 'default',
+      pointerEvents: 'all',
+    };
+    const truncateSx = {
+      overflow: 'hidden',
+      maxWidth: '100%',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+    };
+
+    return (
+      <Box
+        sx={{
+          position: 'relative',
+          p: '5px',
+          borderBottom: '1px solid var(--borderColor)',
+        }}
+      >
+        <Box
+          component={Link}
+          onPress={this.onPress}
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            display: 'block',
+            width: '100%',
+            height: '100%',
+            p: 0,
+            minWidth: 0,
+            '&:hover': {
+              backgroundColor: 'var(--tableRowHoverBackgroundColor)',
+            },
+          }}
+        />
+
+        <Box
+          sx={{
+            position: 'relative',
+            display: 'flex',
+            overflowX: 'hidden',
+            fontSize: 14,
+            pointerEvents: 'none',
+            userSelect: 'none',
+            flexDirection: { xs: 'column', md: 'row' },
+            '& a, & button': {
+              pointerEvents: 'all',
+            },
+          }}
+        >
+          <Box
+            sx={{
+              flex: { xs: '0 0 100%', md: '0 0 250px' },
+              fontWeight: 'bold',
+              ml: { xs: '10px', md: 0 },
+            }}
+          >
+            {showDate && startTime.format(longDateFormat)}
+          </Box>
+
+          <Box
+            sx={{
+              display: { xs: 'block', md: 'flex' },
+              flex: { xs: '0 0 auto', md: '1 0 1px' },
+              overflowX: 'hidden',
+              pl: '6px',
+              borderLeftWidth: 4,
+              borderLeftStyle: 'solid',
+              ...calendarStatusSx(statusStyle, false, colorImpairedMode),
+            }}
+          >
+            <Box
+              sx={{
+                flex: { xs: '0 0 100%', md: '0 0 125px' },
+                mr: '10px',
+                border: 'none !important',
+              }}
+            >
+              {formatTime(releaseDate, timeFormat)} -{' '}
+              {formatTime(endTime.toISOString(), timeFormat, {
+                includeMinuteZero: true,
+              })}
+            </Box>
+
+            <Box
+              sx={{
+                ...truncateSx,
+                flex: { xs: '0 0 100%', md: '0 1 300px' },
+                mr: '10px',
+              }}
+            >
+              {series.title}
+            </Box>
+
+            {showEpisodeInformation && (
+              <Box sx={{ flex: { xs: '0 0 auto', md: '0 0 100px' } }}>
+                {seasonNumber}x{releaseDate}
+                <Box
+                  component="span"
+                  sx={{
+                    display: { xs: 'inline-block', md: 'none' },
+                    mx: '5px',
+                  }}
+                >
+                  -
+                </Box>
+              </Box>
+            )}
+
+            <Box
+              sx={{
+                ...truncateSx,
+                flex: '1 1 1px',
+                mr: '10px',
+              }}
+            >
+              {showEpisodeInformation && title}
+            </Box>
+
+            {unverifiedSceneNumbering ? (
+              <Icon
+                name={icons.WARNING}
+                title={translate('SceneNumberNotVerified')}
+              />
+            ) : null}
+
+            {!!queueItem && (
+              <Box component="span" sx={statusIconStyle}>
+                <CalendarEventQueueDetails
+                  {...(queueItem as PropsOf<typeof CalendarEventQueueDetails>)}
+                />
+              </Box>
+            )}
+
+            {!queueItem && grabbed && (
+              <Icon
+                name={icons.DOWNLOADING}
+                title={translate('EpisodeIsDownloading')}
+              />
+            )}
+
+            {showCutoffUnmetIcon &&
+              !!episodeFile &&
+              episodeFile.qualityCutoffNotMet && (
+                <Icon
+                  name={icons.EPISODE_FILE}
+                  kind={kinds.WARNING}
+                  title={translate('QualityCutoffNotMet')}
+                />
+              )}
+          </Box>
+        </Box>
+
+        <EpisodeDetailsModal
+          isOpen={this.state.isDetailsModalOpen}
+          episodeId={id}
+          episodeEntity={episodeEntities.CALENDAR}
+          seriesId={series.id}
+          episodeTitle={title}
+          showOpenSeriesButton={true}
+          onModalClose={this.onDetailsModalClose}
+        />
+      </Box>
+    );
+  }
+}
+
+export default AgendaEvent;

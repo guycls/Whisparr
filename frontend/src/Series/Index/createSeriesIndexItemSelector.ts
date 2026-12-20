@@ -1,5 +1,6 @@
 import { maxBy } from 'lodash';
 import { createSelector } from 'reselect';
+import AppState from 'App/State/AppState';
 import Command from 'Commands/Command';
 import { REFRESH_SERIES, SERIES_SEARCH } from 'Commands/commandNames';
 import Series from 'Series/Series';
@@ -9,7 +10,7 @@ import { createSeriesSelectorForHook } from 'Store/Selectors/createSeriesSelecto
 
 function createSeriesIndexItemSelector(seriesId: number) {
   return createSelector(
-    createSeriesSelectorForHook(seriesId),
+    createSeriesSelectorForHook(seriesId) as (state: AppState) => Series,
     createSeriesQualityProfileSelector(seriesId),
     createExecutingCommandsSelector(),
     (series: Series, qualityProfile, executingCommands: Command[]) => {

@@ -22,7 +22,7 @@ export type SelectAction =
       type: 'toggleSelected';
       id: number;
       isSelected: boolean;
-      shiftKey: boolean;
+      shiftKey?: boolean;
       items: ModelBase[];
     }
   | {

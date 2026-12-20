@@ -12,7 +12,7 @@ import { deleteEpisodeFiles } from 'Store/Actions/episodeFileActions';
 import translate from 'Utilities/String/translate';
 import getSelectedIds from 'Utilities/Table/getSelectedIds';
 
-interface SelectableEpisode {
+export interface SelectableEpisode {
   id: number;
   monitored: boolean;
   episodeFileId?: number;

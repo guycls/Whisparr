@@ -1,12 +1,9 @@
 import React, { useCallback } from 'react';
 import { useSelect } from 'App/SelectContext';
+import Column from 'Components/Table/Column';
 import Table from 'Components/Table/Table';
 import { SortDirection } from 'Helpers/Props/sortDirections';
-
-interface Column {
-  name: string;
-  isVisible?: boolean;
-}
+import { TableOptionsChangePayload } from 'typings/Table';
 
 interface EpisodeItem {
   id: number;
@@ -20,7 +17,7 @@ interface SeriesDetailsEpisodeTableProps {
   isSelectMode?: boolean;
   children: React.ReactNode;
   onSortPress: (sortKey: string, sortDirection: SortDirection) => void;
-  onTableOptionChange: (payload: unknown) => void;
+  onTableOptionChange: (payload: TableOptionsChangePayload) => void;
 }
 
 function SeriesDetailsEpisodeTable(props: SeriesDetailsEpisodeTableProps) {

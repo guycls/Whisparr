@@ -1,6 +1,6 @@
-import ModelBase from 'App/ModelBase';
+import { AnyObject } from 'typings/dynamic';
 
-function getToggledRange<T extends ModelBase>(
+function getToggledRange<T extends AnyObject>(
   items: T[],
   id: number,
   lastToggled: number

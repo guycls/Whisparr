@@ -81,7 +81,6 @@ function EditImportListExclusionModalContent(
     name: string;
     value: string | number;
   }) => {
-    // @ts-expect-error 'setImportListExclusionValue' isn't typed yet
     dispatch(setImportListExclusionValue(payload));
   };
 
@@ -116,7 +115,6 @@ function EditImportListExclusionModalContent(
 
   const onInputChange = useCallback(
     (payload: { name: string; value: string | number }) => {
-      // @ts-expect-error 'setImportListExclusionValue' isn't typed yet
       dispatch(setImportListExclusionValue(payload));
     },
     [dispatch]
@@ -131,55 +129,55 @@ function EditImportListExclusionModalContent(
       </ModalHeader>
 
       <Box sx={sxBody}>
-<ModalBody>
-        {isFetching && <LoadingIndicator />}
+        <ModalBody>
+          {isFetching && <LoadingIndicator />}
 
-        {!isFetching && !!error && (
-          <Alert kind={kinds.DANGER}>
-            {translate('AddImportListExclusionError')}
-          </Alert>
-        )}
+          {!isFetching && !!error && (
+            <Alert kind={kinds.DANGER}>
+              {translate('AddImportListExclusionError')}
+            </Alert>
+          )}
 
-        {!isFetching && !error && (
-          <Form {...otherProps}>
-            <FormGroup>
-              <FormLabel>{translate('Title')}</FormLabel>
+          {!isFetching && !error && (
+            <Form {...(otherProps as Omit<typeof otherProps, 'id'>)}>
+              <FormGroup>
+                <FormLabel>{translate('Title')}</FormLabel>
 
-              <FormInputGroup
-                type={inputTypes.TEXT}
-                name="title"
-                helpText={translate('SiteTitleToExcludeHelpText')}
-                {...title}
-                onChange={onInputChange}
-              />
-            </FormGroup>
+                <FormInputGroup
+                  type={inputTypes.TEXT}
+                  name="title"
+                  helpText={translate('SiteTitleToExcludeHelpText')}
+                  {...title}
+                  onChange={onInputChange}
+                />
+              </FormGroup>
 
-            <FormGroup>
-              <FormLabel>{translate('TpdbId')}</FormLabel>
+              <FormGroup>
+                <FormLabel>{translate('TpdbId')}</FormLabel>
 
-              <FormInputGroup
-                type={inputTypes.NUMBER}
-                name="tvdbId"
-                helpText={translate('TpdbIdExcludeHelpText')}
-                {...tvdbId}
-                onChange={onInputChange}
-              />
-            </FormGroup>
-          </Form>
-        )}
-      </ModalBody>
-</Box>
+                <FormInputGroup
+                  type={inputTypes.NUMBER}
+                  name="tvdbId"
+                  helpText={translate('TpdbIdExcludeHelpText')}
+                  {...tvdbId}
+                  onChange={onInputChange}
+                />
+              </FormGroup>
+            </Form>
+          )}
+        </ModalBody>
+      </Box>
 
       <ModalFooter>
         {id && (
           <Box sx={sxDeleteButton}>
-<Button
-            kind={kinds.DANGER}
-            onPress={onDeleteImportListExclusionPress}
-          >
-            {translate('Delete')}
-          </Button>
-</Box>
+            <Button
+              kind={kinds.DANGER}
+              onPress={onDeleteImportListExclusionPress}
+            >
+              {translate('Delete')}
+            </Button>
+          </Box>
         )}
 
         <Button onPress={onModalClose}>{translate('Cancel')}</Button>

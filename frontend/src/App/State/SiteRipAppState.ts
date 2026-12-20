@@ -1,4 +1,5 @@
 import Episode from 'Episode/Episode';
+import { SortDirection } from 'Helpers/Props/sortDirections';
 
 export interface SiteRipMatch {
   fileIndices: number[];
@@ -50,7 +51,7 @@ export default interface SiteRipAppState {
   searchStatusMessage: string | null;
   searchId: string | null;
   sortKey: string;
-  sortDirection: string;
+  sortDirection: SortDirection;
   sortPredicates?: Record<string, (item: SiteRipRelease) => number | string>;
   view: 'search' | 'matching';
   selectedRelease: SiteRipRelease | null;

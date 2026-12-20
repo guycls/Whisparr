@@ -4,7 +4,6 @@ import React from 'react';
 import * as calendarViews from 'Calendar/calendarViews';
 import CalendarEventConnector from 'Calendar/Events/CalendarEventConnector';
 import CalendarEventGroupConnector from 'Calendar/Events/CalendarEventGroupConnector';
-import Series from 'Series/Series';
 import CalendarEventGroup, { CalendarEvent } from 'typings/CalendarEventGroup';
 
 interface CalendarDayProps {
@@ -73,7 +72,6 @@ function CalendarDay(props: CalendarDayProps) {
               key={event.id}
               {...event}
               episodeId={event.id}
-              series={event.series as Series}
               releaseDate={event.releaseDate as string}
               onEventModalOpenToggle={onEventModalOpenToggle}
             />

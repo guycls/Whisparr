@@ -4,6 +4,7 @@ import { createSelector } from 'reselect';
 import AppState from 'App/State/AppState';
 import FilterModal from 'Components/Filter/FilterModal';
 import { setCalendarFilter } from 'Store/Actions/calendarActions';
+import { PropsOf } from 'typings/props';
 
 function createCalendarSelector() {
   return createSelector(
@@ -23,7 +24,14 @@ function createFilterBuilderPropsSelector() {
   );
 }
 
-interface CalendarFilterModalProps {
+interface CalendarFilterModalProps
+  extends Omit<
+    PropsOf<typeof FilterModal>,
+    | 'sectionItems'
+    | 'filterBuilderProps'
+    | 'customFilterType'
+    | 'dispatchSetFilter'
+  > {
   isOpen: boolean;
 }
 

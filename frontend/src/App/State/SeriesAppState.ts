@@ -56,6 +56,7 @@ interface SeriesAppState
     AppSectionDeleteState,
     AppSectionSaveState {
   itemMap: Record<number, number>;
+  pendingChanges: Partial<Series>;
 
   deleteOptions: {
     addImportListExclusion: boolean;

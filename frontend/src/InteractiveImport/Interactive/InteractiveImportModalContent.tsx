@@ -60,7 +60,7 @@ import {
 } from 'Store/Actions/interactiveImportActions';
 import createClientSideCollectionSelector from 'Store/Selectors/createClientSideCollectionSelector';
 import { SortCallback } from 'typings/callbacks';
-import { SelectStateInputProps } from 'typings/props';
+import { CheckInputChanged } from 'typings/inputs';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import hasDifferentItems from 'Utilities/Object/hasDifferentItems';
 import translate from 'Utilities/String/translate';
@@ -263,7 +263,9 @@ function InteractiveImportModalContent(
     sortKey,
     sortDirection,
   }: InteractiveImportAppState = useSelector(
-    createClientSideCollectionSelector('interactiveImport')
+    createClientSideCollectionSelector<InteractiveImportAppState>(
+      'interactiveImport'
+    )
   );
 
   const [showOnlyUnmatched, setShowOnlyUnmatched] = useState(false);
@@ -398,7 +400,7 @@ function InteractiveImportModalContent(
   }, [previousIsDeleting, isDeleting, deleteError, onModalClose]);
 
   const onSelectAllChange = useCallback(
-    ({ value }: SelectStateInputProps) => {
+    ({ value }: CheckInputChanged) => {
       setSelectState({ type: value ? 'selectAll' : 'unselectAll', items });
     },
     [items, setSelectState]
@@ -904,38 +906,39 @@ function InteractiveImportModalContent(
         >
           {showDelete ? (
             <Box sx={{ mr: { xs: 0, md: '10px' } }}>
-            <SpinnerButton
-              kind={kinds.DANGER}
-              isSpinning={isDeleting}
-              isDisabled={
-                !selectedIds.length || !!withoutEpisodeFileIdRowsSelected.length
-              }
-              onPress={onDeleteSelectedPress}
-            >
-              {translate('Delete')}
-            </SpinnerButton>
+              <SpinnerButton
+                kind={kinds.DANGER}
+                isSpinning={isDeleting}
+                isDisabled={
+                  !selectedIds.length ||
+                  !!withoutEpisodeFileIdRowsSelected.length
+                }
+                onPress={onDeleteSelectedPress}
+              >
+                {translate('Delete')}
+              </SpinnerButton>
             </Box>
           ) : null}
 
           {!downloadId && showImportMode ? (
             <Box sx={{ mr: '10px', maxWidth: '100%', width: 'auto' }}>
-            <SelectInput
-              name="importMode"
-              value={importMode}
-              values={importModeOptions}
-              onChange={onImportModeChange}
-            />
+              <SelectInput
+                name="importMode"
+                value={importMode}
+                values={importModeOptions}
+                onChange={onImportModeChange}
+              />
             </Box>
           ) : null}
 
           <Box sx={{ mr: '10px', maxWidth: '100%', width: 'auto' }}>
-          <SelectInput
-            name="select"
-            value={'select'}
-            values={bulkSelectOptions}
-            isDisabled={!selectedIds.length}
-            onChange={onSelectModalSelect}
-          />
+            <SelectInput
+              name="select"
+              value={'select'}
+              values={bulkSelectOptions}
+              isDisabled={!selectedIds.length}
+              onChange={onSelectModalSelect}
+            />
           </Box>
         </Box>
 

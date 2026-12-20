@@ -126,37 +126,41 @@ function FileBrowserModalContent(props: FileBrowserModalContentProps) {
 
       <ModalBody scrollDirection={scrollDirections.NONE}>
         <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-        {isWindowsService ? (
-          <Alert kind={kinds.WARNING}>
-            <InlineMarkdown
-              data={translate('MappedNetworkDrivesWindowsService', {
-                url: 'https://wiki.servarr.com/whisparr/faq#why-can-whisparr-not-see-my-files-on-a-remote-server',
-              })}
-            />
-          </Alert>
-        ) : null}
+          {isWindowsService ? (
+            <Alert kind={kinds.WARNING}>
+              <InlineMarkdown
+                data={translate('MappedNetworkDrivesWindowsService', {
+                  url: 'https://wiki.servarr.com/whisparr/faq#why-can-whisparr-not-see-my-files-on-a-remote-server',
+                })}
+              />
+            </Alert>
+          ) : null}
 
-        <PathInput
-          placeholder={translate('FileBrowserPlaceholderText')}
-          hasFileBrowser={false}
-          includeFiles={includeFiles}
-          paths={paths}
-          name={name}
-          value={currentPath}
-          onChange={handlePathInputChange}
-          onFetchPaths={handleFetchPaths}
-          onClearPaths={handleClearPaths}
-        />
+          <PathInput
+            placeholder={translate('FileBrowserPlaceholderText')}
+            hasFileBrowser={false}
+            includeFiles={includeFiles}
+            paths={paths}
+            name={name}
+            value={currentPath}
+            onChange={handlePathInputChange}
+            onFetchPaths={handleFetchPaths}
+            onClearPaths={handleClearPaths}
+          />
 
-        <Scroller
-          ref={scrollerRef}
-          sx={{ mt: '20px' }}
-          scrollDirection="both"
-        >
-          {error ? <Alert kind={kinds.DANGER}>{translate('ErrorLoadingContents')}</Alert> : null}
+          <Scroller
+            ref={scrollerRef}
+            sx={{ mt: '20px' }}
+            scrollDirection="both"
+          >
+            {error ? (
+              <Alert kind={kinds.DANGER}>
+                {translate('ErrorLoadingContents')}
+              </Alert>
+            ) : null}
 
-          {isPopulated && !error ? (
-            <List disablePadding={true}>
+            {isPopulated && !error ? (
+              <List disablePadding={true}>
                 {emptyParent ? (
                   <FileBrowserRow
                     type="computer"
@@ -198,9 +202,9 @@ function FileBrowserModalContent(props: FileBrowserModalContentProps) {
                     />
                   );
                 })}
-            </List>
-          ) : null}
-        </Scroller>
+              </List>
+            ) : null}
+          </Scroller>
         </Box>
       </ModalBody>
 

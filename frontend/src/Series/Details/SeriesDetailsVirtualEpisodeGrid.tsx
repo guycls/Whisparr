@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 import { useSelector } from 'react-redux';
 import AppState from 'App/State/AppState';
+import Episode from 'Episode/Episode';
 import { EpisodeEntities } from 'Episode/useEpisode';
 import EpisodeCardConnector from './EpisodeCardConnector';
 import {
@@ -287,7 +288,7 @@ const SeriesDetailsVirtualEpisodeGrid = forwardRef<
             return (
               <EpisodeCardConnector
                 key={slot.episode.id}
-                {...slot.episode}
+                {...(slot.episode as Episode)}
                 isSmallScreen={isSmallScreen}
                 isSelectMode={isSelectMode}
                 clampTitle={true}

@@ -25,7 +25,9 @@ export async function fetchTranslations(): Promise<boolean> {
 
 export default function translate(
   key: string,
-  tokens: Record<string, string | number | boolean> = { appName: 'Whisparr' }
+  tokens: Record<string, string | number | boolean | null | undefined> = {
+    appName: 'Whisparr',
+  }
 ) {
   const translation = translations[key] || key;
 

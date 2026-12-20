@@ -1,11 +1,13 @@
 import React from 'react';
+import { PropsOf } from 'typings/props';
 import * as seriesTypes from 'Utilities/Series/seriesTypes';
 import translate from 'Utilities/String/translate';
 import EnhancedSelectInput from './EnhancedSelectInput';
 import SeriesTypeSelectInputOption from './SeriesTypeSelectInputOption';
 import SeriesTypeSelectInputSelectedValue from './SeriesTypeSelectInputSelectedValue';
 
-interface SeriesTypeSelectInputProps {
+interface SeriesTypeSelectInputProps
+  extends Omit<PropsOf<typeof EnhancedSelectInput>, 'values'> {
   includeNoChange: boolean;
   includeNoChangeDisabled?: boolean;
   includeMixed: boolean;

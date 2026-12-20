@@ -4,6 +4,7 @@ import { createSelector } from 'reselect';
 import AppState from 'App/State/AppState';
 import FilterModal from 'Components/Filter/FilterModal';
 import { setBlocklistFilter } from 'Store/Actions/blocklistActions';
+import { PropsOf } from 'typings/props';
 
 function createBlocklistSelector() {
   return createSelector(
@@ -23,7 +24,14 @@ function createFilterBuilderPropsSelector() {
   );
 }
 
-interface BlocklistFilterModalProps {
+interface BlocklistFilterModalProps
+  extends Omit<
+    PropsOf<typeof FilterModal>,
+    | 'sectionItems'
+    | 'filterBuilderProps'
+    | 'customFilterType'
+    | 'dispatchSetFilter'
+  > {
   isOpen: boolean;
 }
 

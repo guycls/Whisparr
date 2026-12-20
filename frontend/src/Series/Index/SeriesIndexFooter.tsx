@@ -55,8 +55,8 @@ function LegendItem({
 
 function createUnoptimizedSelector() {
   return createSelector(
-    createClientSideCollectionSelector('series', 'seriesIndex'),
-    (series: SeriesAppState) => {
+    createClientSideCollectionSelector<SeriesAppState>('series', 'seriesIndex'),
+    (series) => {
       return series.items.map((s) => {
         const { monitored, status, statistics } = s;
 

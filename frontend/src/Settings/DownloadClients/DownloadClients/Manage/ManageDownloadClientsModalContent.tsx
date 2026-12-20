@@ -22,7 +22,7 @@ import {
   setManageDownloadClientsSort,
 } from 'Store/Actions/settingsActions';
 import createClientSideCollectionSelector from 'Store/Selectors/createClientSideCollectionSelector';
-import { SelectStateInputProps } from 'typings/props';
+import { CheckInputChanged } from 'typings/inputs';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import translate from 'Utilities/String/translate';
 import getSelectedIds from 'Utilities/Table/getSelectedIds';
@@ -101,7 +101,9 @@ function ManageDownloadClientsModalContent(
     sortKey,
     sortDirection,
   }: DownloadClientAppState = useSelector(
-    createClientSideCollectionSelector('settings.downloadClients')
+    createClientSideCollectionSelector<DownloadClientAppState>(
+      'settings.downloadClients'
+    )
   );
   const dispatch = useDispatch();
 
@@ -187,7 +189,7 @@ function ManageDownloadClientsModalContent(
   );
 
   const onSelectAllChange = useCallback(
-    ({ value }: SelectStateInputProps) => {
+    ({ value }: CheckInputChanged) => {
       setSelectState({ type: value ? 'selectAll' : 'unselectAll', items });
     },
     [items, setSelectState]

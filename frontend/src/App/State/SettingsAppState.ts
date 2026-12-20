@@ -3,11 +3,13 @@ import AppSectionState, {
   AppSectionItemSchemaState,
   AppSectionItemState,
   AppSectionSaveState,
+  Error,
   PagedAppSectionState,
 } from 'App/State/AppSectionState';
 import Language from 'Language/Language';
 import CustomFormat from 'typings/CustomFormat';
 import DownloadClient from 'typings/DownloadClient';
+import { AnyObject } from 'typings/dynamic';
 import ImportList from 'typings/ImportList';
 import ImportListExclusion from 'typings/ImportListExclusion';
 import ImportListOptionsSettings from 'typings/ImportListOptionsSettings';
@@ -18,8 +20,17 @@ import QualityProfile from 'typings/QualityProfile';
 import General from 'typings/Settings/General';
 import UiSettings from 'typings/Settings/UiSettings';
 
+export interface ProviderSchemaAppState {
+  isSchemaFetching: boolean;
+  isSchemaPopulated: boolean;
+  schemaError: Error | null;
+  schema: AnyObject[];
+  selectedSchema: AnyObject;
+}
+
 export interface DownloadClientAppState
   extends AppSectionState<DownloadClient>,
+    ProviderSchemaAppState,
     AppSectionDeleteState,
     AppSectionSaveState {
   isTestingAll: boolean;
@@ -31,11 +42,15 @@ export interface GeneralAppState
 
 export interface ImportListAppState
   extends AppSectionState<ImportList>,
+    ProviderSchemaAppState,
     AppSectionDeleteState,
-    AppSectionSaveState {}
+    AppSectionSaveState {
+  isTestingAll: boolean;
+}
 
 export interface IndexerAppState
   extends AppSectionState<Indexer>,
+    ProviderSchemaAppState,
     AppSectionDeleteState,
     AppSectionSaveState {
   isTestingAll: boolean;
@@ -43,6 +58,7 @@ export interface IndexerAppState
 
 export interface NotificationAppState
   extends AppSectionState<Notification>,
+    ProviderSchemaAppState,
     AppSectionDeleteState {}
 
 export interface QualityProfilesAppState
@@ -64,15 +80,48 @@ export interface ImportListExclusionsSettingsAppState
 export interface CustomFormatAppState
   extends AppSectionState<CustomFormat>,
     AppSectionDeleteState,
-    AppSectionSaveState {}
+    AppSectionSaveState {
+  pendingChanges: Partial<CustomFormat>;
+}
 
 export type IndexerFlagSettingsAppState = AppSectionState<IndexerFlag>;
 export type LanguageSettingsAppState = AppSectionState<Language>;
 export type UiSettingsAppState = AppSectionItemState<UiSettings>;
 
+// Settings sections without their own type yet
+export interface SettingsItemAppState
+  extends AppSectionItemState<AnyObject>,
+    AppSectionSaveState {}
+
+export interface SettingsListAppState
+  extends AppSectionState<AnyObject>,
+    AppSectionDeleteState,
+    AppSectionSaveState {
+  isSchemaFetching: boolean;
+  isSchemaPopulated: boolean;
+  schemaError: Error | null;
+  schema: AnyObject[];
+  selectedSchema: AnyObject;
+  pendingChanges: AnyObject;
+}
+
 interface SettingsAppState {
   advancedSettings: boolean;
   safeForWorkMode: boolean;
+  autoTaggings: SettingsListAppState;
+  autoTaggingSpecifications: SettingsListAppState;
+  customFormatSpecifications: SettingsListAppState;
+  delayProfiles: SettingsListAppState;
+  downloadClientOptions: SettingsItemAppState;
+  indexerOptions: SettingsItemAppState;
+  mediaManagement: SettingsItemAppState;
+  metadata: SettingsListAppState;
+  metadataSource: SettingsItemAppState;
+  naming: SettingsItemAppState;
+  namingExamples: SettingsItemAppState;
+  qualityDefinitions: SettingsListAppState;
+  releaseProfiles: SettingsListAppState;
+  remotePathMappings: SettingsListAppState;
   customFormats: CustomFormatAppState;
   downloadClients: DownloadClientAppState;
   general: GeneralAppState;

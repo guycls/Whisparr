@@ -361,7 +361,27 @@ module.exports = {
       rules: Object.assign(typescriptEslintRecommended.rules, {
         'no-shadow': 'off',
         // These should be enabled after cleaning things up
-        '@typescript-eslint/no-unused-vars': 'warn',
+        'no-unused-vars': 'off',
+        '@typescript-eslint/no-unused-vars': ['warn', { args: 'none', ignoreRestSiblings: true }],
+        // The base rules do not know about types and overloads
+        'no-use-before-define': 'off',
+        '@typescript-eslint/no-use-before-define': 'error',
+        'no-redeclare': 'off',
+        '@typescript-eslint/no-redeclare': 'error',
+        // Class fields are declared above the constructor
+        'react/sort-comp': [
+          'error',
+          {
+            order: [
+              'static-variables',
+              'static-methods',
+              'instance-variables',
+              'lifecycle',
+              'everything-else',
+              'render'
+            ]
+          }
+        ],
         '@typescript-eslint/explicit-function-return-type': 'off',
         'react/prop-types': 'off',
         'prettier/prettier': 'error',
@@ -378,6 +398,17 @@ module.exports = {
           }
         ]
       })
+    },
+    {
+      files: [
+        '*.d.ts'
+      ],
+      rules: {
+        'init-declarations': 'off',
+        // Each declared module needs its own imports
+        'no-duplicate-imports': 'off',
+        'react/no-multi-comp': 'off'
+      }
     },
     {
       files: [

@@ -4,7 +4,7 @@ import Series, {
   SeriesType,
 } from 'Series/Series';
 
-interface NewSeriesPayload {
+export interface NewSeriesPayload {
   rootFolderPath: string;
   monitor: SeriesMonitor;
   monitorNewItems: MonitorNewItems;

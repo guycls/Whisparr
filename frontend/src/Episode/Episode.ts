@@ -29,6 +29,7 @@ interface Episode extends ModelBase {
   title: string;
   episodeFile?: EpisodeFile;
   hasFile: boolean;
+  isSaving?: boolean;
   monitored: boolean;
   grabbed?: boolean;
   unverifiedSceneNumbering: boolean;

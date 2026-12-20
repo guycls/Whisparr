@@ -3,6 +3,7 @@ import React from 'react';
 import { useSelector } from 'react-redux';
 import AppState from 'App/State/AppState';
 import { EpisodeEntities } from 'Episode/useEpisode';
+import { PropsOf } from 'typings/props';
 import EpisodeCardConnector from './EpisodeCardConnector';
 
 interface EpisodeItem {
@@ -54,7 +55,7 @@ function SeriesDetailsEpisodeGrid(props: SeriesDetailsEpisodeGridProps) {
         return (
           <EpisodeCardConnector
             key={item.id}
-            {...item}
+            {...(item as PropsOf<typeof EpisodeCardConnector>)}
             isSmallScreen={isSmallScreen}
             isSelectMode={isSelectMode}
             episodeEntity={episodeEntity}

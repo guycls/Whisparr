@@ -7,7 +7,7 @@ import { Size } from 'Helpers/Props/sizes';
 
 export interface LabelProps {
   className?: string;
-  title?: string;
+  title?: string | null;
   kind?: Kind;
   size?: Size;
   outline?: boolean;
@@ -27,7 +27,7 @@ export default function Label({
   return (
     <Chip
       className={className}
-      title={title}
+      title={title as string | undefined}
       label={children}
       size={sizeToButtonSize(size) === 'large' ? 'medium' : 'small'}
       color={color === 'inherit' ? 'default' : color}

@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import AppState from 'App/State/AppState';
 import Form from 'Components/Form/Form';
 import FormGroup from 'Components/Form/FormGroup';
 import FormInputGroup from 'Components/Form/FormInputGroup';
@@ -10,12 +11,12 @@ import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import { inputTypes } from 'Helpers/Props';
-import AppState from 'App/State/AppState';
 import {
   posterSizeFromCardSize,
   resolveSitesCardSize,
 } from 'Series/Index/cardSize';
 import { setSeriesOverviewOption } from 'Store/Actions/seriesIndexActions';
+import { InputChanged } from 'typings/inputs';
 import translate from 'Utilities/String/translate';
 import selectOverviewOptions from '../selectOverviewOptions';
 
@@ -76,7 +77,7 @@ function SeriesIndexOverviewOptionsModalContent(
   const dispatch = useDispatch();
 
   const onOverviewOptionChange = useCallback(
-    ({ name, value }: { name: string; value: unknown }) => {
+    ({ name, value }: InputChanged) => {
       dispatch(setSeriesOverviewOption({ [name]: value }));
     },
     [dispatch]

@@ -8,6 +8,7 @@ import padNumber from 'Utilities/Number/padNumber';
 import filterAlternateTitles from 'Utilities/Series/filterAlternateTitles';
 import translate from 'Utilities/String/translate';
 import SceneInfo from './SceneInfo';
+
 function getWarningMessage(unverifiedSceneNumbering: boolean) {
   const messages = [];
 
@@ -20,7 +21,7 @@ function getWarningMessage(unverifiedSceneNumbering: boolean) {
 
 export interface EpisodeNumberProps {
   seasonNumber: number;
-  episodeNumber: number;
+  episodeNumber?: number;
   releaseDate?: string;
   absoluteEpisodeNumber?: number;
   sceneSeasonNumber?: number;
@@ -91,7 +92,9 @@ function EpisodeNumber(props: EpisodeNumberProps) {
                 <Fragment>{seasonNumber}x</Fragment>
               )}
 
-              {showSeasonNumber ? padNumber(episodeNumber, 2) : episodeNumber}
+              {showSeasonNumber
+                ? padNumber(episodeNumber as number, 2)
+                : episodeNumber}
 
               {false && (
                 <Box component="span" sx={{ ml: '5px' }}>
@@ -118,7 +121,9 @@ function EpisodeNumber(props: EpisodeNumberProps) {
             <Fragment>{seasonNumber}x</Fragment>
           )}
 
-          {showSeasonNumber ? padNumber(episodeNumber, 2) : episodeNumber}
+          {showSeasonNumber
+            ? padNumber(episodeNumber as number, 2)
+            : episodeNumber}
 
           {false && (
             <Box component="span" sx={{ ml: '5px' }}>

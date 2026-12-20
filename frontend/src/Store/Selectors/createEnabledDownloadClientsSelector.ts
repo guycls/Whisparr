@@ -1,5 +1,4 @@
 import { createSelector } from 'reselect';
-import { DownloadClientAppState } from 'App/State/SettingsAppState';
 import DownloadProtocol from 'DownloadClient/DownloadProtocol';
 import createSortedSectionSelector from 'Store/Selectors/createSortedSectionSelector';
 import DownloadClient from 'typings/DownloadClient';
@@ -13,7 +12,7 @@ export default function createEnabledDownloadClientsSelector(
       'settings.downloadClients',
       sortByProp('name')
     ),
-    (downloadClients: DownloadClientAppState) => {
+    (downloadClients) => {
       const { isFetching, isPopulated, error, items } = downloadClients;
 
       const clients = items.filter(

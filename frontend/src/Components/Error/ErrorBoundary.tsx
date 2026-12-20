@@ -3,6 +3,9 @@ import React, { Component, ErrorInfo } from 'react';
 interface ErrorBoundaryProps {
   children: React.ReactNode;
   errorComponent: React.ElementType;
+
+  // Other props are passed on to the error component
+  onModalClose?(): void;
 }
 
 interface ErrorBoundaryState {

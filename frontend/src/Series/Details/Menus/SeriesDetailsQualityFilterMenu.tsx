@@ -15,7 +15,7 @@ import {
 } from 'Utilities/Quality/qualityFilterTiers';
 import translate from 'Utilities/String/translate';
 
-interface QualityFilter {
+export interface QualityFilter {
   minIndex: number;
   maxIndex: number;
 }
@@ -57,9 +57,9 @@ function SeriesDetailsQualityFilterMenu(
 
   const formatThumbLabel = useCallback((value: number) => {
     const tier = getQualityFilterTier(value);
-    return tier.isUnknown ?
-      translate('SeriesDetailsQualityFilterUnknown') :
-      formatQualityTierLabel(tier);
+    return tier.isUnknown
+      ? translate('SeriesDetailsQualityFilterUnknown')
+      : formatQualityTierLabel(tier);
   }, []);
 
   const minTier = getQualityFilterTier(minIndex);

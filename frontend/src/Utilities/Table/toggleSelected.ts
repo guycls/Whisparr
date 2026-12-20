@@ -1,14 +1,14 @@
-import ModelBase from 'App/ModelBase';
 import { SelectState } from 'Helpers/Hooks/useSelectState';
+import { AnyObject } from 'typings/dynamic';
 import areAllSelected from './areAllSelected';
 import getToggledRange from './getToggledRange';
 
-function toggleSelected<T extends ModelBase>(
+function toggleSelected<T extends AnyObject>(
   selectState: SelectState,
   items: T[],
   id: number,
   selected: boolean,
-  shiftKey: boolean
+  shiftKey?: boolean
 ) {
   const lastToggled = selectState.lastToggled;
   const nextSelectedState = {

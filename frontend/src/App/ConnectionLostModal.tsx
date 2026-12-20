@@ -11,6 +11,7 @@ import translate from 'Utilities/String/translate';
 
 interface ConnectionLostModalProps {
   isOpen: boolean;
+  onModalClose?(): void;
 }
 
 function ConnectionLostModal(props: ConnectionLostModalProps) {

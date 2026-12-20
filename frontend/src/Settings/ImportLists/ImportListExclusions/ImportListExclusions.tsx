@@ -13,6 +13,7 @@ import TableRow from 'Components/Table/TableRow';
 import useModalOpenState from 'Helpers/Hooks/useModalOpenState';
 import { icons } from 'Helpers/Props';
 import * as importListExclusionActions from 'Store/Actions/Settings/importListExclusions';
+import { AnyFunction } from 'typings/dynamic';
 import {
   registerPagePopulator,
   unregisterPagePopulator,
@@ -42,8 +43,8 @@ const COLUMNS = [
 ];
 
 interface ImportListExclusionsProps {
-  useCurrentPage: number;
-  totalRecords: number;
+  useCurrentPage?: number;
+  totalRecords?: number;
 }
 
 function createImportListExlucionsSelector() {
@@ -180,7 +181,7 @@ function ImportListExclusions(props: ImportListExclusionsProps) {
           pageSize={pageSize}
           sortKey={sortKey}
           sortDirection={sortDirection}
-          onSortPress={setImportListExclusionSort}
+          onSortPress={setImportListExclusionSort as AnyFunction}
           onTableOptionChange={setImportListTableOption}
         >
           <TableBody>

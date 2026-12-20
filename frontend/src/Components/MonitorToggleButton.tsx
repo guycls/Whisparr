@@ -1,3 +1,4 @@
+import { SxProps, Theme } from '@mui/material/styles';
 import React, { SyntheticEvent, useCallback, useMemo } from 'react';
 import SpinnerIconButton from 'Components/Link/SpinnerIconButton';
 import { icons } from 'Helpers/Props';
@@ -5,6 +6,7 @@ import translate from 'Utilities/String/translate';
 
 interface MonitorToggleButtonProps {
   className?: string;
+  sx?: SxProps<Theme>;
   monitored: boolean;
   size?: number;
   isDisabled?: boolean;

@@ -53,8 +53,8 @@ See the [verify-changes](.agents/skills/verify-changes/SKILL.md) skill for test 
 
 ## Frontend conventions
 
-- Write new files in TypeScript.
-- Imports resolve `.ts`, then `.tsx`, then `.js`. If two files share a name, the `.js` one is dead.
+- Everything in `frontend/src` is TypeScript. Only the ESLint, Babel and webpack configuration is JavaScript.
+- Prefer a specific type. `AnyObject`, `AnyFunction` and `AnyValue` from `typings/dynamic` are for data whose shape is only known at runtime.
 - User-facing text goes through `translate()`, with its key in `src/NzbDrone.Core/Localization/Core/en.json`.
 - There is no frontend test runner.
 

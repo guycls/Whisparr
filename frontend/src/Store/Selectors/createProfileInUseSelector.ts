@@ -6,7 +6,7 @@ import createAllSeriesSelector from './createAllSeriesSelector';
 
 function createProfileInUseSelector(profileProp: string) {
   return createSelector(
-    (_: AppState, { id }: { id: number }) => id,
+    (_: AppState, { id }: { id?: number }) => id,
     createAllSeriesSelector(),
     (state: AppState) => state.settings.importLists.items,
     (id, series, lists) => {

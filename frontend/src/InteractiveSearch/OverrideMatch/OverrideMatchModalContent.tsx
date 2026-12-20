@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { Error } from 'App/State/AppSectionState';
 import DescriptionList from 'Components/DescriptionList/DescriptionList';
 import DescriptionListItem from 'Components/DescriptionList/DescriptionListItem';
 import Button from 'Components/Link/Button';
@@ -30,6 +31,7 @@ import { createSeriesSelectorForHook } from 'Store/Selectors/createSeriesSelecto
 import translate from 'Utilities/String/translate';
 import SelectDownloadClientModal from './DownloadClient/SelectDownloadClientModal';
 import OverrideMatchData from './OverrideMatchData';
+
 type SelectType =
   | 'select'
   | 'series'
@@ -246,83 +248,84 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
             },
           }}
         >
-        <DescriptionList>
-          <DescriptionListItem
-            title={translate('Site')}
-            data={
-              <OverrideMatchData
-                value={series?.title}
-                onPress={onSelectSeriesPress}
-              />
-            }
-          />
-
-          <DescriptionListItem
-            title={translate('SeasonNumber')}
-            data={
-              <OverrideMatchData
-                value={seasonNumber}
-                isDisabled={!series}
-                onPress={onSelectSeasonPress}
-              />
-            }
-          />
-
-          <DescriptionListItem
-            title={translate('Episodes')}
-            data={
-              <OverrideMatchData
-                value={episodeInfo}
-                isDisabled={!series || isNaN(Number(seasonNumber))}
-                onPress={onSelectEpisodePress}
-              />
-            }
-          />
-
-          <DescriptionListItem
-            title={translate('Quality')}
-            data={
-              <OverrideMatchData
-                value={
-                  <Box sx={{ cursor: 'pointer' }}>
-                    <EpisodeQuality quality={quality} />
-                  </Box>
-                }
-                onPress={onSelectQualityPress}
-              />
-            }
-          />
-
-          <DescriptionListItem
-            title={translate('Languages')}
-            data={
-              <OverrideMatchData
-                value={
-                  <Box sx={{ cursor: 'pointer' }}>
-                    <EpisodeLanguages languages={languages} />
-                  </Box>
-                }
-                onPress={onSelectLanguagesPress}
-              />
-            }
-          />
-
-          {downloadClients.length > 1 ? (
+          <DescriptionList>
             <DescriptionListItem
-              title={translate('DownloadClient')}
+              title={translate('Site')}
               data={
                 <OverrideMatchData
-                  value={
-                    downloadClients.find(
-                      (downloadClient) => downloadClient.id === downloadClientId
-                    )?.name ?? translate('Default')
-                  }
-                  onPress={onSelectDownloadClientPress}
+                  value={series?.title}
+                  onPress={onSelectSeriesPress}
                 />
               }
             />
-          ) : null}
-        </DescriptionList>
+
+            <DescriptionListItem
+              title={translate('SeasonNumber')}
+              data={
+                <OverrideMatchData
+                  value={seasonNumber}
+                  isDisabled={!series}
+                  onPress={onSelectSeasonPress}
+                />
+              }
+            />
+
+            <DescriptionListItem
+              title={translate('Episodes')}
+              data={
+                <OverrideMatchData
+                  value={episodeInfo}
+                  isDisabled={!series || isNaN(Number(seasonNumber))}
+                  onPress={onSelectEpisodePress}
+                />
+              }
+            />
+
+            <DescriptionListItem
+              title={translate('Quality')}
+              data={
+                <OverrideMatchData
+                  value={
+                    <Box sx={{ cursor: 'pointer' }}>
+                      <EpisodeQuality quality={quality} />
+                    </Box>
+                  }
+                  onPress={onSelectQualityPress}
+                />
+              }
+            />
+
+            <DescriptionListItem
+              title={translate('Languages')}
+              data={
+                <OverrideMatchData
+                  value={
+                    <Box sx={{ cursor: 'pointer' }}>
+                      <EpisodeLanguages languages={languages} />
+                    </Box>
+                  }
+                  onPress={onSelectLanguagesPress}
+                />
+              }
+            />
+
+            {downloadClients.length > 1 ? (
+              <DescriptionListItem
+                title={translate('DownloadClient')}
+                data={
+                  <OverrideMatchData
+                    value={
+                      downloadClients.find(
+                        (downloadClient) =>
+                          downloadClient.id === downloadClientId
+                      )?.name ?? translate('Default')
+                    }
+                    onPress={onSelectDownloadClientPress}
+                  />
+                }
+              />
+            ) : null}
+          </DescriptionList>
         </Box>
       </ModalBody>
 
@@ -355,7 +358,7 @@ function OverrideMatchModalContent(props: OverrideMatchModalContentProps) {
 
           <SpinnerErrorButton
             isSpinning={isGrabbing}
-            error={grabError}
+            error={grabError as unknown as Error}
             onPress={onGrabPress}
           >
             {translate('GrabRelease')}

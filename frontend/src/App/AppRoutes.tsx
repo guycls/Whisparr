@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import React, { Suspense } from 'react';
 import { Redirect, Route } from 'react-router-dom';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
@@ -300,9 +299,5 @@ function AppRoutes() {
     </Suspense>
   );
 }
-
-AppRoutes.propTypes = {
-  app: PropTypes.func.isRequired,
-};
 
 export default AppRoutes;

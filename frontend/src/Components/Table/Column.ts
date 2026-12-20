@@ -5,7 +5,7 @@ type PropertyFunction<T> = () => T;
 // TODO: Convert to generic so `name` can be a type
 interface Column {
   name: string;
-  label: string | PropertyFunction<string> | React.ReactNode;
+  label?: PropertyFunction<string> | React.ReactNode;
   className?: string;
   columnLabel?: string;
   isSortable?: boolean;

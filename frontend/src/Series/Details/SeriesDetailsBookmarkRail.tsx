@@ -21,7 +21,7 @@ interface RailRect {
   right: number;
 }
 
-interface SceneOrderEntry {
+export interface SceneOrderEntry {
   id: number;
   title?: string;
 }

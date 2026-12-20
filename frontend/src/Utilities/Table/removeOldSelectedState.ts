@@ -1,8 +1,8 @@
-import ModelBase from 'App/ModelBase';
 import { SelectState } from 'Helpers/Hooks/useSelectState';
+import { AnyObject } from 'typings/dynamic';
 import areAllSelected from './areAllSelected';
 
-export default function removeOldSelectedState<T extends ModelBase>(
+export default function removeOldSelectedState<T extends AnyObject>(
   state: SelectState,
   prevItems: T[]
 ) {

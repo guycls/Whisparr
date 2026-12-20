@@ -39,6 +39,7 @@ export interface LinkProps
   buttonGroupPosition?: Align;
   sx?: SxProps<Theme>;
   children?: ReactNode;
+  underline?: 'none' | 'hover' | 'always';
   onPress?(event: SyntheticEvent): void;
 }
 

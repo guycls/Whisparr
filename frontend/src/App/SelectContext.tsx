@@ -11,7 +11,7 @@ export type SelectContextAction =
       type: 'toggleSelected';
       id: number;
       isSelected: boolean;
-      shiftKey: boolean;
+      shiftKey?: boolean;
     }
   | {
       type: 'removeItem';

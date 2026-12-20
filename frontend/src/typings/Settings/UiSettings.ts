@@ -5,6 +5,9 @@ export interface UiSettings {
   timeFormat: string;
   theme: string;
   enableColorImpairedMode: boolean;
+  firstDayOfWeek: number;
+  calendarWeekColumnHeader: string;
+  uiLanguage: number;
 }
 
 export default UiSettings;

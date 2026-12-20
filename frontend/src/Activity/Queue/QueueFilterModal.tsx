@@ -4,6 +4,7 @@ import { createSelector } from 'reselect';
 import AppState from 'App/State/AppState';
 import FilterModal from 'Components/Filter/FilterModal';
 import { setQueueFilter } from 'Store/Actions/queueActions';
+import { PropsOf } from 'typings/props';
 
 function createQueueSelector() {
   return createSelector(
@@ -23,7 +24,14 @@ function createFilterBuilderPropsSelector() {
   );
 }
 
-interface QueueFilterModalProps {
+interface QueueFilterModalProps
+  extends Omit<
+    PropsOf<typeof FilterModal>,
+    | 'sectionItems'
+    | 'filterBuilderProps'
+    | 'customFilterType'
+    | 'dispatchSetFilter'
+  > {
   isOpen: boolean;
 }
 
