@@ -1,7 +1,10 @@
 ---
 name: Performance and cleanup backlog
 overview: Open bugs, performance work, dead code and simplifications for the Whisparr backend and frontend. Completed items are removed; see git history for them.
-todos: []
+todos:
+  - id: p2-frontend-small-bugs
+    content: "P2 FE: Small bugs found during the TypeScript conversion (R37)"
+    status: pending
 isProject: true
 ---
 
@@ -28,7 +31,9 @@ This file lists open work only. When an item is finished, delete it here and in 
 
 ## Suggested order
 
-No open items. Measure first when adding new ones: the `Commands` table of a real database holds the start and end time of every background task.
+1. R37: independent small fixes, in any order.
+
+Measure first when adding performance items: the `Commands` table of a real database holds the start and end time of every background task.
 
 ---
 
@@ -67,3 +72,4 @@ No open items. Measure first when adding new ones: the `Commands` table of a rea
 | 2026-12-19 | The site page loads the scene order once with any saved sort (R35). Checked in the browser for a saved sort, a saved runtime filter, a sort change and switching sites. |
 | 2026-12-19 | `GET /release` without parameters reuses releases fetched in the last 10 minutes (R5). Import lists use lookups and load one scene instead of a whole site (R12). The queue only notifies browsers when it changed (R18). Pages other than the site list and site page are downloaded when first opened, which takes the first load from 675 KB to 553 KB gzipped (R25). Dropped R10, R11, R14 and R16, see the decisions. |
 | 2026-12-19 | A site refresh no longer gives a scene the file of another scene released on the same day (R36). Matching uses lookups: 128,840 scenes took 0.3 s instead of 1 to 87 s, depending on their order. |
+| 2026-12-19 | Converted all 622 JavaScript files in `frontend/src` to TypeScript and removed `prop-types`. Behavior was kept as it was: the compiled output was compared file by file, and every page was rendered next to the old UI. Found R37. |
