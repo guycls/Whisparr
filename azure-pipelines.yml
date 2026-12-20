@@ -22,22 +22,9 @@ variables:
   linuxImage: 'ubuntu-22.04'
   macImage: 'macOS-15'
 
-trigger:
-  branches:
-    include:
-    - develop
-    - master
-    - v1
-
-pr:
-  branches:
-    include:
-    - develop
-  paths:
-    exclude:
-    - src/NzbDrone.Core/Localization/Core
-    - src/Whisparr.Api.*/openapi.json
-    - .github
+# Automatic runs are disabled
+trigger: none
+pr: none
 
 stages:
   - stage: Setup

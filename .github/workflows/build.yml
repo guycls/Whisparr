@@ -1,19 +1,8 @@
 name: Build
 
+# Automatic runs are disabled, start it by hand when needed
 on:
-  push:
-    branches:
-      - v2-develop
-      - v2
-    paths-ignore:
-      - "src/Whisparr.Api.*/openapi.json"
-  pull_request:
-    branches:
-      - v2-develop
-      - v2
-    paths-ignore:
-      - "src/NzbDrone.Core/Localization/Core/**"
-      - "src/Whisparr.Api.*/openapi.json"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

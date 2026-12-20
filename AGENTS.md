@@ -5,7 +5,7 @@ Whisparr v2 fork, derived from Sonarr. The backend is C# on .NET 6, the frontend
 ## Working rules
 
 - Commit directly on `v2`. Do not create branches.
-- Commit or push only when asked. A push to `v2` starts the CI build.
+- Commit or push only when asked. CI does not run on its own, so run the checks locally first.
 - Stage files by explicit path, never with `git add .`. Leave out untracked files you did not create, personal deploy scripts in `scripts/` in particular.
 - Use one commit per topic, with a short lowercase subject that says what changed.
 - Ask before removing something a user or external tool may rely on: an API endpoint, a setting, or a notification.
