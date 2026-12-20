@@ -2,7 +2,6 @@ import Box from '@mui/material/Box';
 import moment from 'moment';
 import React, { Component } from 'react';
 import * as calendarViews from 'Calendar/calendarViews';
-import { AnyFunction } from 'typings/dynamic';
 import getRelativeDate from 'Utilities/Date/getRelativeDate';
 
 interface DayOfWeekProps {
@@ -35,12 +34,11 @@ class DayOfWeek extends Component<DayOfWeekProps> {
     if (view === calendarViews.WEEK) {
       formatedDate = momentDate.format(calendarWeekColumnHeader);
     } else if (view === calendarViews.FORECAST) {
-      // getRelativeDate takes one options object, so this always returns an empty string
-      formatedDate = (getRelativeDate as AnyFunction)(
+      formatedDate = getRelativeDate({
         date,
         shortDateFormat,
-        showRelativeDates
-      );
+        showRelativeDates,
+      });
     }
 
     return (

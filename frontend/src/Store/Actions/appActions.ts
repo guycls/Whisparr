@@ -99,10 +99,9 @@ function pingServerAfterTimeout(
   }
 
   pingTimeout = setTimeout(() => {
-    // TODO: These are in the app section, so this never returns early
-    const state = getState() as AnyObject;
+    const { isRestarting, isConnected } = getState().app;
 
-    if (!state.isRestarting && state.isConnected) {
+    if (!isRestarting && isConnected) {
       return;
     }
 

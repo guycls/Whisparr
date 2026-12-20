@@ -42,25 +42,22 @@ function CustomFiltersModalContent(props: CustomFiltersModalContentProps) {
       <ModalHeader>{translate('CustomFilters')}</ModalHeader>
 
       <ModalBody>
-        {customFilters
-          // This returns a function instead of a number, so the filters keep their order
-          .sort((a, b) => (sortByProp as AnyFunction)(a, b, 'label'))
-          .map((customFilter) => {
-            return (
-              <CustomFilter
-                key={customFilter.id}
-                id={customFilter.id}
-                label={customFilter.label}
-                filters={customFilter.filters}
-                selectedFilterKey={selectedFilterKey}
-                isDeleting={isDeleting}
-                deleteError={deleteError}
-                dispatchSetFilter={dispatchSetFilter}
-                dispatchDeleteCustomFilter={dispatchDeleteCustomFilter}
-                onEditPress={onEditCustomFilter}
-              />
-            );
-          })}
+        {[...customFilters].sort(sortByProp('label')).map((customFilter) => {
+          return (
+            <CustomFilter
+              key={customFilter.id}
+              id={customFilter.id}
+              label={customFilter.label}
+              filters={customFilter.filters}
+              selectedFilterKey={selectedFilterKey}
+              isDeleting={isDeleting}
+              deleteError={deleteError}
+              dispatchSetFilter={dispatchSetFilter}
+              dispatchDeleteCustomFilter={dispatchDeleteCustomFilter}
+              onEditPress={onEditCustomFilter}
+            />
+          );
+        })}
 
         <Box sx={{ mt: '15px' }}>
           <Button onPress={onAddCustomFilter}>

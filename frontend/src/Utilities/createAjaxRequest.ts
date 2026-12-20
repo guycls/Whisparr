@@ -31,7 +31,7 @@ export interface AjaxOptions {
   method?: string;
   data?: unknown;
   dataType?: string;
-  contentType?: string;
+  contentType?: string | false;
   traditional?: boolean;
   headers?: Record<string, string>;
   global?: boolean;

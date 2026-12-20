@@ -163,8 +163,6 @@ class ImportSeriesSelectSeries extends Component<
           {({ ref }) => (
             <div ref={ref} id={this._buttonId}>
               <Link
-                // @ts-expect-error Link does not take a ref, so the popper gets no reference element
-                ref={ref}
                 component="div"
                 onPress={this.onPress}
                 sx={{

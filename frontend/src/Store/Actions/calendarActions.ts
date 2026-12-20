@@ -11,7 +11,7 @@ import {
   filterTypes,
 } from 'Helpers/Props';
 import { createThunk, handleThunks } from 'Store/thunks';
-import { AnyObject, AnyValue } from 'typings/dynamic';
+import { AnyObject } from 'typings/dynamic';
 import createAjaxRequest from 'Utilities/createAjaxRequest';
 import findSelectedFilters from 'Utilities/Filter/findSelectedFilters';
 import translate from 'Utilities/String/translate';
@@ -419,8 +419,7 @@ export const actionHandlers = handleThunks({
       episodeIds,
     };
 
-    // TODO: executeCommandHelper does not resolve with the command
-    executeCommandHelper(commandPayload, dispatch).then((data: AnyValue) => {
+    executeCommandHelper(commandPayload, dispatch).then((data) => {
       dispatch(
         set({
           section,

@@ -13,7 +13,6 @@ import ResetQualityDefinitionsModal from './Reset/ResetQualityDefinitionsModal';
 interface QualityState {
   isSaving: boolean;
   hasPendingChanges: boolean;
-  isResettingQualityDefinitions?: boolean;
   isConfirmQualityDefinitionResetModalOpen: boolean;
 }
 
@@ -70,8 +69,8 @@ class Quality extends Component<QualityProps, QualityState> {
   // Render
 
   render() {
-    const { isSaving, isResettingQualityDefinitions, hasPendingChanges } =
-      this.state;
+    const { isResettingQualityDefinitions } = this.props;
+    const { isSaving, hasPendingChanges } = this.state;
 
     return (
       <PageContent title={translate('QualitySettings')}>

@@ -1,6 +1,6 @@
 import CircularProgress from '@mui/material/CircularProgress';
 import { Theme, useTheme } from '@mui/material/styles';
-import React, { ComponentProps } from 'react';
+import React, { ComponentProps, CSSProperties } from 'react';
 import { icons, kinds } from 'Helpers/Props';
 import type { IconName } from 'Helpers/Props/icons';
 import { Kind } from 'Helpers/Props/kinds';
@@ -15,6 +15,7 @@ export interface IconProps {
   title?: string | (() => string);
   fixedWidth?: boolean;
   darken?: boolean;
+  style?: CSSProperties;
 }
 
 const spinAnimation = {
@@ -55,6 +56,7 @@ export default function Icon({
   title,
   isSpinning = false,
   darken = false,
+  style,
 }: IconProps) {
   const theme = useTheme();
   const color = kindColor(kind, theme.palette);
@@ -68,6 +70,7 @@ export default function Icon({
     isSpinning && IconComponent === icons.SPINNER ? (
       <CircularProgress
         className={className}
+        style={title ? undefined : style}
         size={size}
         sx={{
           color,
@@ -77,6 +80,7 @@ export default function Icon({
     ) : (
       <IconComponent
         className={className}
+        style={title ? undefined : style}
         sx={{
           fontSize: size,
           color,
@@ -90,6 +94,7 @@ export default function Icon({
     return (
       <span
         className={containerClassName}
+        style={style}
         title={typeof title === 'function' ? title() : title}
       >
         {icon}

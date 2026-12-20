@@ -1,6 +1,5 @@
 import _ from 'lodash';
 import React from 'react';
-import { AnyAction } from 'redux';
 import { createAction } from 'redux-actions';
 import { batchActions } from 'redux-batched-actions';
 import AppState from 'App/State/AppState';
@@ -348,9 +347,16 @@ export const actionHandlers = handleThunks({
     }).request;
 
     promise.done((_data) => {
+      dispatch(fetchQueue());
+
       dispatch(
         batchActions([
-          fetchQueue() as unknown as AnyAction,
+          updateItem({
+            section: paged,
+            id,
+            isGrabbing: false,
+            grabError: null,
+          }),
 
           set({
             section: paged,

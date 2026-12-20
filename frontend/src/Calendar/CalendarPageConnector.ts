@@ -35,10 +35,7 @@ function createMissingEpisodeIdsSelector() {
           moment(releaseDate).isAfter(start) &&
           moment(releaseDate).isBefore(end) &&
           isBefore(episode.releaseDate) &&
-          !queueDetails.some(
-            (details: AnyObject) =>
-              !!details.episode && details.episode.id === episode.id
-          )
+          !queueDetails.some((details) => details.episodeId === episode.id)
         ) {
           acc.push(episode.id);
         }

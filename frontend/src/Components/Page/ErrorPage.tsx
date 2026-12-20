@@ -64,9 +64,8 @@ function ErrorPage(props: ErrorPageProps) {
       translate('FailedToLoadUiSettingsFromApi')
     );
   } else if (systemStatusError) {
-    // uiSettingsError is always empty here, systemStatusError was probably meant
     errorMessage = getErrorMessage(
-      uiSettingsError as unknown as Error,
+      systemStatusError,
       translate('FailedToLoadSystemStatusFromApi')
     );
   }

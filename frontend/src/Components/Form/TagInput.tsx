@@ -2,7 +2,7 @@ import Autocomplete from '@mui/material/Autocomplete';
 import Chip from '@mui/material/Chip';
 import TextField from '@mui/material/TextField';
 import _, { DebouncedFunc } from 'lodash';
-import React, { Component, ElementType, Key, SyntheticEvent } from 'react';
+import React, { Component, ElementType, SyntheticEvent } from 'react';
 import { kinds } from 'Helpers/Props';
 import { Kind } from 'Helpers/Props/kinds';
 import TagShape from 'Helpers/Props/Shapes/TagShape';
@@ -153,15 +153,14 @@ class TagInput extends Component<TagInputProps> {
           );
         }}
         onChange={this.onChange}
-        // @ts-expect-error MUI 9 replaced this with renderValue, so it is not used
-        renderTags={(value: TagShape[], getTagProps: AnyFunction) => {
-          return value.map((tag, index) => {
-            const tagProps = getTagProps({ index });
+        renderValue={(value, getItemProps) => {
+          return (value as TagShape[]).map((tag, index) => {
+            const { key, ...itemProps } = getItemProps({ index });
 
             return (
               <Chip
-                {...tagProps}
-                key={(tag.id || tag.name) as Key}
+                {...itemProps}
+                key={key}
                 label={tag.name}
                 size="small"
                 color={kind === kinds.DEFAULT ? 'default' : 'primary'}

@@ -34,14 +34,8 @@ class DaysOfWeek extends Component<DaysOfWeekProps, DaysOfWeekState> {
   // Lifecycle
 
   componentDidMount() {
-    const view = this.props.view;
-
-    if (
-      view !== calendarViews.AGENDA ||
-      (view as string) !== calendarViews.MONTH
-    ) {
-      this.scheduleUpdate();
-    }
+    // Also needed for views that do not show today, because the view can change
+    this.scheduleUpdate();
   }
 
   componentWillUnmount() {

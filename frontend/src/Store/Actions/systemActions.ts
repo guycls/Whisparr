@@ -273,7 +273,7 @@ export const actionHandlers = handleThunks({
       })
     );
 
-    let ajaxOptions = null;
+    let ajaxOptions: AjaxOptions | null = null;
 
     if (id) {
       ajaxOptions = {
@@ -292,7 +292,6 @@ export const actionHandlers = handleThunks({
       ajaxOptions = {
         url: '/system/backup/restore/upload',
         method: 'POST',
-        processData: false,
         contentType: false,
         data: formData,
       };
@@ -304,9 +303,11 @@ export const actionHandlers = handleThunks({
           restoreError: 'Error restoring backup',
         })
       );
+
+      return;
     }
 
-    const promise = createAjaxRequest(ajaxOptions as AjaxOptions).request;
+    const promise = createAjaxRequest(ajaxOptions).request;
 
     promise.done((_data) => {
       dispatch(

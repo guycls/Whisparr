@@ -10,7 +10,6 @@ import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import { icons, kinds } from 'Helpers/Props';
-import { Kind } from 'Helpers/Props/kinds';
 import { InputChanged } from 'typings/inputs';
 import translate from 'Utilities/String/translate';
 
@@ -22,15 +21,11 @@ function getErrorMessage(error: Error) {
   return error.responseJSON.message;
 }
 
-interface StepIconProps extends IconProps {
-  kinds?: Kind;
-}
-
 function getStepIconProps(
   isExecuting: boolean,
   hasExecuted: boolean,
   error?: Error | null
-): StepIconProps {
+): IconProps {
   if (isExecuting) {
     return {
       name: icons.SPINNER,
@@ -48,7 +43,7 @@ function getStepIconProps(
   if (error) {
     return {
       name: icons.FATAL,
-      kinds: kinds.DANGER,
+      kind: kinds.DANGER,
       title: getErrorMessage(error),
     };
   }

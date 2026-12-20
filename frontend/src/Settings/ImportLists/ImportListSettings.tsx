@@ -17,8 +17,6 @@ interface ImportListSettingsProps {
 }
 
 interface ImportListSettingsState {
-  isSaving?: boolean;
-  hasPendingChanges: boolean;
   isManageImportListsOpen: boolean;
 }
 
@@ -26,9 +24,6 @@ class ImportListSettings extends Component<
   ImportListSettingsProps,
   ImportListSettingsState
 > {
-  // Nothing sets this ref or isSaving, because the list options are not shown here
-  _listOptions?: AnyObject;
-
   //
   // Lifecycle
 
@@ -36,17 +31,12 @@ class ImportListSettings extends Component<
     super(props, context);
 
     this.state = {
-      hasPendingChanges: false,
       isManageImportListsOpen: false,
     };
   }
 
   //
   // Listeners
-
-  setListOptionsRef = (ref: AnyObject) => {
-    this._listOptions = ref;
-  };
 
   onManageImportListsPress = () => {
     this.setState({ isManageImportListsOpen: true });
@@ -56,29 +46,18 @@ class ImportListSettings extends Component<
     this.setState({ isManageImportListsOpen: false });
   };
 
-  onHasPendingChange = (hasPendingChanges: boolean) => {
-    this.setState({
-      hasPendingChanges,
-    });
-  };
-
-  onSavePress = () => {
-    (this._listOptions as AnyObject).getWrappedInstance().save();
-  };
-
   //
   // Render
 
   render() {
     const { isTestingAll, dispatchTestAllImportLists } = this.props;
 
-    const { isSaving, hasPendingChanges, isManageImportListsOpen } = this.state;
+    const { isManageImportListsOpen } = this.state;
 
     return (
       <PageContent title={translate('ImportListSettings')}>
         <SettingsToolbarConnector
-          isSaving={isSaving}
-          hasPendingChanges={hasPendingChanges}
+          showSave={false}
           additionalButtons={
             <Fragment>
               <PageToolbarSeparator />
@@ -97,7 +76,6 @@ class ImportListSettings extends Component<
               />
             </Fragment>
           }
-          onSavePress={this.onSavePress}
         />
 
         <PageContentBody>

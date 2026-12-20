@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
 import moment from 'moment';
-import React, { Component } from 'react';
+import React, { Component, CSSProperties } from 'react';
 import calendarStatusSx from 'Calendar/calendarStatusSx';
 import CalendarEventQueueDetails from 'Calendar/Events/CalendarEventQueueDetails';
 import getStatusStyle from 'Calendar/getStatusStyle';
@@ -103,8 +103,8 @@ class AgendaEvent extends Component<AgendaEventProps, AgendaEventState> {
       isMonitored
     );
 
-    const statusIconStyle = {
-      marginLeft: 3,
+    const statusIconStyle: CSSProperties = {
+      marginLeft: '3px',
       cursor: 'default',
       pointerEvents: 'all',
     };
@@ -226,13 +226,14 @@ class AgendaEvent extends Component<AgendaEventProps, AgendaEventState> {
 
             {unverifiedSceneNumbering ? (
               <Icon
+                style={statusIconStyle}
                 name={icons.WARNING}
                 title={translate('SceneNumberNotVerified')}
               />
             ) : null}
 
             {!!queueItem && (
-              <Box component="span" sx={statusIconStyle}>
+              <Box component="span" style={statusIconStyle}>
                 <CalendarEventQueueDetails
                   {...(queueItem as PropsOf<typeof CalendarEventQueueDetails>)}
                 />
@@ -241,6 +242,7 @@ class AgendaEvent extends Component<AgendaEventProps, AgendaEventState> {
 
             {!queueItem && grabbed && (
               <Icon
+                style={statusIconStyle}
                 name={icons.DOWNLOADING}
                 title={translate('EpisodeIsDownloading')}
               />
@@ -250,6 +252,7 @@ class AgendaEvent extends Component<AgendaEventProps, AgendaEventState> {
               !!episodeFile &&
               episodeFile.qualityCutoffNotMet && (
                 <Icon
+                  style={statusIconStyle}
                   name={icons.EPISODE_FILE}
                   kind={kinds.WARNING}
                   title={translate('QualityCutoffNotMet')}

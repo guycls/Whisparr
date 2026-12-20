@@ -1,10 +1,9 @@
-import { AnyAction } from 'redux';
 import { batchActions } from 'redux-batched-actions';
 import Command from 'Commands/Command';
 import { messageTypes } from 'Helpers/Props';
 import { createThunk, handleThunks } from 'Store/thunks';
 import { AnyObject, ThunkDispatch } from 'typings/dynamic';
-import { isSameCommand } from 'Utilities/Command';
+import { isCommandExecuting, isSameCommand } from 'Utilities/Command';
 import createAjaxRequest from 'Utilities/createAjaxRequest';
 import param from 'Utilities/param';
 import { hideMessage, showMessage } from './appActions';
@@ -103,12 +102,12 @@ function scheduleRemoveCommand(command: Command, dispatch: ThunkDispatch) {
   }
 
   removeCommandTimeoutIds[id] = setTimeout(() => {
-    dispatch(
-      batchActions([
-        removeCommand({ section: 'commands', id }) as unknown as AnyAction,
-        hideMessage({ id }),
-      ])
-    );
+    // A long running command can go without an update for this long
+    if (!isCommandExecuting(command)) {
+      dispatch(removeCommand({ id }));
+    }
+
+    dispatch(hideMessage({ id }));
 
     delete removeCommandTimeoutIds[id];
   }, 60000 * 5);
@@ -151,6 +150,8 @@ export function executeCommandHelper(
     }
 
     dispatch(addCommand(data));
+
+    return data;
   });
 }
 

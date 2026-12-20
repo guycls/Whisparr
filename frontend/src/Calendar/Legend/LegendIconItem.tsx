@@ -25,7 +25,12 @@ function LegendIconItem(props: LegendIconItemProps) {
         cursor: 'default',
       }}
     >
-      <Icon name={icon} darken={darken} kind={kind} />
+      <Icon
+        name={icon}
+        darken={darken}
+        kind={kind}
+        style={{ marginRight: 5 }}
+      />
 
       {name}
     </Box>

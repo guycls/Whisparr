@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
 import moment from 'moment';
-import React, { Component } from 'react';
+import React, { Component, CSSProperties } from 'react';
 import calendarStatusSx from 'Calendar/calendarStatusSx';
 import getStatusStyle from 'Calendar/getStatusStyle';
 import Icon from 'Components/Icon';
@@ -106,8 +106,8 @@ class CalendarEvent extends Component<CalendarEventProps, CalendarEventState> {
       isMonitored
     );
 
-    const statusIconStyle = {
-      marginLeft: 3,
+    const statusIconStyle: CSSProperties = {
+      marginLeft: '3px',
       cursor: 'default',
       pointerEvents: 'all',
     };
@@ -169,13 +169,14 @@ class CalendarEvent extends Component<CalendarEventProps, CalendarEventState> {
             <Box sx={{ display: 'flex', alignItems: 'center' }}>
               {unverifiedSceneNumbering ? (
                 <Icon
+                  style={statusIconStyle}
                   name={icons.WARNING}
                   title={translate('SceneNumberNotVerified')}
                 />
               ) : null}
 
               {queueItem ? (
-                <Box component="span" sx={statusIconStyle}>
+                <Box component="span" style={statusIconStyle}>
                   <CalendarEventQueueDetails
                     {...(queueItem as PropsOf<
                       typeof CalendarEventQueueDetails
@@ -186,6 +187,7 @@ class CalendarEvent extends Component<CalendarEventProps, CalendarEventState> {
 
               {!queueItem && grabbed ? (
                 <Icon
+                  style={statusIconStyle}
                   name={icons.DOWNLOADING}
                   title={translate('EpisodeIsDownloading')}
                 />
@@ -195,6 +197,7 @@ class CalendarEvent extends Component<CalendarEventProps, CalendarEventState> {
               !!episodeFile &&
               episodeFile.qualityCutoffNotMet ? (
                 <Icon
+                  style={statusIconStyle}
                   name={icons.EPISODE_FILE}
                   kind={fullColorEvents ? kinds.DEFAULT : kinds.WARNING}
                   title={translate('QualityCutoffNotMet')}
