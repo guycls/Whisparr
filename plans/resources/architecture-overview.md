@@ -28,7 +28,9 @@
 | `GET /api` | API version info |
 | `GET /ping` | DB health (anonymous) |
 | `GET /initialize.json` | Boot config (apiRoot, apiKey, version) |
-| `GET/POST /login`, `GET /logout` | Forms auth |
+| `GET/POST /login`, `GET /logout` | Forms and OIDC auth |
+| `GET /login/sso`, `GET /loggedout` | OIDC sign-in redirect and the signed-out page (`logout.html`) |
+| `GET /docs`, `GET /docs/v3/openapi.json` | Generated API docs; served before authentication |
 | `GET /`, `GET /content/**` | SPA shell + static assets |
 | `GET /feed/v3/calendar/Whisparr.ics` | iCal export |
 | `GET /signalr/messages` | WebSocket realtime push |
@@ -71,8 +73,20 @@ SignalR events trigger refetches or direct state updates:
 - **TPDB metadata** — GraphQL metadata source integration
 - **Split import** — Multi-part scene file handling
 
+## Upstream sync
+
+The fork merges official Whisparr `v2` (remote `upstream`, `https://github.com/Whisparr/Whisparr.git`) with a real merge commit.
+
+- **Last sync:** upstream `e62430650` ("V2 Release 2.3.0"), merged in `de6abc3f0` on 2026-12-22.
+- **Frontend:** keep the fork's MUI frontend. Restore `frontend/`, `package.json` and `yarn.lock` from the fork side, then port only the UI that new backend APIs need.
+- **Migrations:** both sides number migrations from the same base, so upstream migrations are renumbered on merge. Upstream 216 to 221 became 224 to 229 (upstream number + 8). On the next sync, renumber upstream's new migrations to follow the fork's highest number, keeping their order. Never renumber one that has shipped.
+- **CI:** keep the fork's manual-only triggers; upstream's workflows that need the official GitHub App are removed.
+- **Removed by upstream and accepted:** Basic authentication, Kometa metadata, reflink support.
+- **Pinned package:** `Microsoft.Bcl.Cryptography` 10.0.16 in `Whisparr.Http.csproj` overrides a vulnerable transitive version (GHSA-jhxf-6qff-p2jg). Drop the pin once the framework ships a fixed version.
+
 ## Database
 
 - SQLite (main DB) via Dapper + FluentMigrator
 - Migrations in `src/NzbDrone.Core/Datastore/Migration/`
 - Latest SiteRip tables: migration 217 (`SiteRipDownloads`, `SiteRipDownloadFiles`); indexes added in migration 219
+- Latest migration: 229. Since migration 225, size limits live on quality profile items; `QualityDefinitions` no longer stores sizes

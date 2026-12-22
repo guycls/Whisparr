@@ -1,15 +1,27 @@
 ---
 name: Performance and cleanup backlog
 overview: Open bugs, performance work, dead code and simplifications for the Whisparr backend and frontend. Completed items are removed; see git history for them.
-todos: []
+todos:
+  - id: frontend-lint
+    content: "P2 FE: Make yarn lint pass on the committed frontend (R38)"
+    status: pending
+  - id: quality-modal-height
+    content: "P3 FE: Shrink the quality profile modal after leaving Edit Sizes (R39)"
+    status: pending
+  - id: settings-without-ui
+    content: "P3 FE: Add UI for trustCgnatIpAddresses and downloadClientWorkingFolders, or document them (R40)"
+    status: pending
+  - id: flaky-disk-test
+    content: "P3: Fix the flaky MoveFolder case-insensitive rename test (R41)"
+    status: pending
 isProject: true
 ---
 
 # Performance and Cleanup Backlog
 
 **Created:** 2026-08-05
-**Last updated:** 2026-12-19
-**Code baseline:** `b420327c3` plus the 2026-12-19 changes in the session log
+**Last updated:** 2026-12-22
+**Code baseline:** upstream sync merge `de6abc3f0` plus the 2026-12-22 UI ports in the session log
 **Scope:** Backend (`src/`) and frontend (`frontend/`)
 
 This file lists open work only. When an item is finished, delete it here and in the resource files; git history keeps the record.
@@ -28,7 +40,10 @@ This file lists open work only. When an item is finished, delete it here and in 
 
 ## Suggested order
 
-No open items. Measure first when adding new ones: the `Commands` table of a real database holds the start and end time of every background task.
+1. R38, since CI is manual and lint is part of the local checks.
+2. R39, R40 and R41 are small and independent.
+
+Measure first when adding performance items: the `Commands` table of a real database holds the start and end time of every background task.
 
 ---
 
@@ -45,6 +60,9 @@ No open items. Measure first when adding new ones: the `Commands` table of a rea
 | D10 | Drop parallel download client polling (R10) and skipping unchanged downloads (R11) | Measured on a real setup with two clients: a refresh takes 0.3 to 0.4 s once a minute. Skipping could show outdated states, because the result depends on history, SiteRip files and scenes as well as on the download | 2026-12-19 |
 | D11 | Drop cache headers for media covers (R14) | `CacheHeaderMiddleware` already sets a lifetime of one year, and the image URL changes with the file | 2026-12-19 |
 | D12 | Drop the async RSS sync (R16) | The sync took 0.2 s, and the command framework has no async handlers | 2026-12-19 |
+| D13 | Sync with official Whisparr `v2` by merging, keep the fork's frontend and port only the UI that new APIs need | Decided by the maintainer; the two frontend rewrites conflict in about 640 files | 2026-12-22 |
+| D14 | Accept upstream's removal of Basic authentication | Decided by the maintainer; Forms and OIDC remain | 2026-12-22 |
+| D15 | In individual scene search mode, skip scenes that have a file when the profile does not allow upgrades | Extends upstream's rule for the other search modes to the fork's mode, so a search does not grab what can never be imported | 2026-12-22 |
 
 ---
 
@@ -58,6 +76,7 @@ No open items. Measure first when adding new ones: the `Commands` table of a rea
 | 2026-12-19 | Scene title cleaner no longer cuts letters off ordinary titles (R26). |
 | 2026-12-19 | Frontend scripts went from 789 KB to 673 KB gzipped (R22). Stash import looks scenes up one by one and refreshes a studio at most once per run (R23). Removed the unused members and fields, 26 npm packages, the CSS toolchain and the frontend half of R17. Found R27 and R28. |
 | 2026-12-19 | A health check that throws no longer discards the results of the others, and an unreachable time service is ignored (R27). Removed `GET /siterip/torrent/files` and `POST /siterip/match` (R17), as decided by the maintainer. |
+| 2026-12-22 | Merged official Whisparr `v2` 2.3.0 (`e62430650`): .NET 10, typed rejections, OIDC, sizes per quality profile, release profile exclusions and air date filter. Upstream migrations renumbered to 224 to 229. Ported the UI for quality sizes, OIDC and the new host and security settings, release profile fields, Docker menu items, key value list fields and two media management settings. Core tests: 4189 passed, 0 failed. Found R38 to R41. |
 | 2026-12-19 | Shared the site and JAV list state (S1), the progress services (S2) and the search progress polling (S3). Deleting a site no longer logs errors for each file (R28). Added an index for the default scene sort (R15): on a generated database with a site of 129,000 scenes, the first page went from 224 ms to 0.3 ms and page 600 from 7.6 s to 0.3 s. Loading the full scene order went from 0.24 s to 0.57 s. |
 | 2026-12-19 | The site page no longer loads an extra first page, which also made it load the scene order twice (R24). SiteRip matching loads its own scenes, 5,000 at a time and without the filters of the scene list, and its scene picker shows at most 200 rows (R29): a generated site of 128,840 scenes took 26 requests and 9 s instead of about 5,150 requests. Registering image URLs no longer scans the whole cache each time (R13): all scenes of that site with images took 2.8 s, and had not finished after 300 s before. Found R30. |
 | 2026-12-19 | Clickable table rows and cells are real table rows and cells again instead of buttons, so they line up with their columns (R30). Checked in the SiteRip matching window, the log table and manual import. Found R31. |
