@@ -13,7 +13,9 @@ export interface General {
   enableSsl: boolean;
   sslPort: number;
   sslCertPath: string;
+  sslKeyPath: string;
   sslCertPassword: string;
+  allowedHosts: string;
   launchBrowser: boolean;
   authenticationMethod: string;
   authenticationRequired: string;
@@ -21,6 +23,12 @@ export interface General {
   username: string;
   password: string;
   passwordConfirmation: string;
+  oidcAuthority: string;
+  oidcClientId: string;
+  oidcClientSecret: string;
+  oidcUserIdentifier: string;
+  oidcScopes: string;
+  trustedNetworks: string;
   logLevel: string;
   consoleLogLevel: string;
   branch: string;

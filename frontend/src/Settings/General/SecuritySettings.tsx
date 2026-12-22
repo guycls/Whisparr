@@ -11,6 +11,7 @@ import { icons, inputTypes, kinds } from 'Helpers/Props';
 import { AnyObject } from 'typings/dynamic';
 import { InputChanged } from 'typings/inputs';
 import translate from 'Utilities/String/translate';
+import AuthenticationMethodSettings from './AuthenticationMethodSettings';
 
 export const authenticationMethodOptions = [
   {
@@ -28,10 +29,19 @@ export const authenticationMethodOptions = [
     isHidden: true,
   },
   {
+    key: 'oidc',
+    get value() {
+      return translate('Oidc');
+    },
+  },
+  {
+    // Basic authentication was removed; keep the key so an old setting still shows
     key: 'basic',
     get value() {
       return translate('AuthBasic');
     },
+    isDisabled: true,
+    isHidden: true,
   },
   {
     key: 'forms',
@@ -52,6 +62,12 @@ export const authenticationRequiredOptions = [
     key: 'disabledForLocalAddresses',
     get value() {
       return translate('DisabledForLocalAddresses');
+    },
+  },
+  {
+    key: 'disabledForLocalhost',
+    get value() {
+      return translate('DisabledForLocalhost');
     },
   },
 ];
@@ -132,11 +148,9 @@ class SecuritySettings extends Component<
     const {
       authenticationMethod,
       authenticationRequired,
-      username,
-      password,
-      passwordConfirmation,
       apiKey,
       certificateValidation,
+      trustedNetworks,
     } = settings;
 
     const authenticationEnabled =
@@ -177,44 +191,10 @@ class SecuritySettings extends Component<
           </FormGroup>
         ) : null}
 
-        {authenticationEnabled ? (
-          <FormGroup>
-            <FormLabel>{translate('Username')}</FormLabel>
-
-            <FormInputGroup
-              type={inputTypes.TEXT}
-              name="username"
-              onChange={onInputChange}
-              {...username}
-            />
-          </FormGroup>
-        ) : null}
-
-        {authenticationEnabled ? (
-          <FormGroup>
-            <FormLabel>{translate('Password')}</FormLabel>
-
-            <FormInputGroup
-              type={inputTypes.PASSWORD}
-              name="password"
-              onChange={onInputChange}
-              {...password}
-            />
-          </FormGroup>
-        ) : null}
-
-        {authenticationEnabled ? (
-          <FormGroup>
-            <FormLabel>{translate('PasswordConfirmation')}</FormLabel>
-
-            <FormInputGroup
-              type={inputTypes.PASSWORD}
-              name="passwordConfirmation"
-              onChange={onInputChange}
-              {...passwordConfirmation}
-            />
-          </FormGroup>
-        ) : null}
+        <AuthenticationMethodSettings
+          settings={settings}
+          onInputChange={onInputChange}
+        />
 
         <FormGroup>
           <FormLabel>{translate('ApiKey')}</FormLabel>
@@ -238,6 +218,16 @@ class SecuritySettings extends Component<
               >
                 <Icon name={icons.REFRESH} isSpinning={isResettingApiKey} />
               </FormInputButton>,
+
+              <FormInputButton
+                key="docs"
+                to={`${window.Whisparr.urlBase}/docs`}
+                target="_blank"
+                noRouter={true}
+                title={translate('ApiDocumentation')}
+              >
+                <Icon name={icons.WIKI} />
+              </FormInputButton>,
             ]}
             onChange={onInputChange}
             onFocus={this.onApikeyFocus}
@@ -257,6 +247,21 @@ class SecuritySettings extends Component<
             {...certificateValidation}
           />
         </FormGroup>
+
+        {trustedNetworks ? (
+          <FormGroup>
+            <FormLabel>{translate('TrustedNetworks')}</FormLabel>
+
+            <FormInputGroup
+              type={inputTypes.TEXT}
+              name="trustedNetworks"
+              helpText={translate('TrustedNetworksHelpText')}
+              helpTextWarning={translate('RestartRequiredHelpTextWarning')}
+              onChange={onInputChange}
+              {...trustedNetworks}
+            />
+          </FormGroup>
+        ) : null}
 
         <ConfirmModal
           isOpen={this.state.isConfirmApiKeyResetModalOpen}

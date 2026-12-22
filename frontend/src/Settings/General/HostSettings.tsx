@@ -28,7 +28,9 @@ function HostSettings(props: HostSettingsProps) {
     enableSsl,
     sslPort,
     sslCertPath,
+    sslKeyPath,
     sslCertPassword,
+    allowedHosts,
     launchBrowser,
   } = settings;
 
@@ -72,6 +74,19 @@ function HostSettings(props: HostSettingsProps) {
           helpTextWarning={translate('RestartRequiredHelpTextWarning')}
           onChange={onInputChange}
           {...urlBase}
+        />
+      </FormGroup>
+
+      <FormGroup>
+        <FormLabel>{translate('AllowedHosts')}</FormLabel>
+
+        <FormInputGroup
+          type={inputTypes.TEXT}
+          name="allowedHosts"
+          helpText={translate('AllowedHostsHelpText')}
+          helpTextWarning={translate('RestartRequiredHelpTextWarning')}
+          onChange={onInputChange}
+          {...allowedHosts}
         />
       </FormGroup>
 
@@ -143,6 +158,21 @@ function HostSettings(props: HostSettingsProps) {
             helpTextWarning={translate('RestartRequiredHelpTextWarning')}
             onChange={onInputChange}
             {...sslCertPath}
+          />
+        </FormGroup>
+      ) : null}
+
+      {enableSsl.value ? (
+        <FormGroup advancedSettings={advancedSettings} isAdvanced={true}>
+          <FormLabel>{translate('SslKeyPath')}</FormLabel>
+
+          <FormInputGroup
+            type={inputTypes.TEXT}
+            name="sslKeyPath"
+            helpText={translate('SslKeyPathHelpText')}
+            helpTextWarning={translate('RestartRequiredHelpTextWarning')}
+            onChange={onInputChange}
+            {...sslKeyPath}
           />
         </FormGroup>
       ) : null}

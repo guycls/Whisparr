@@ -10,7 +10,9 @@ function createMapStateToProps() {
     (state: AppState) => state.system.status,
     (status) => {
       return {
-        formsAuth: status.item.authentication === 'forms',
+        formsAuth:
+          status.item.authentication === 'forms' ||
+          status.item.authentication === 'oidc',
       };
     }
   );

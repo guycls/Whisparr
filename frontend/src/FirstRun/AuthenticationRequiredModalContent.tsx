@@ -12,6 +12,7 @@ import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import usePrevious from 'Helpers/Hooks/usePrevious';
 import { inputTypes, kinds } from 'Helpers/Props';
+import AuthenticationMethodSettings from 'Settings/General/AuthenticationMethodSettings';
 import {
   authenticationMethodOptions,
   authenticationRequiredOptions,
@@ -39,13 +40,7 @@ export default function AuthenticationRequiredModalContent() {
   const { isPopulated, error, isSaving, settings } = useSelector(selector);
   const dispatch = useDispatch();
 
-  const {
-    authenticationMethod,
-    authenticationRequired,
-    username,
-    password,
-    passwordConfirmation,
-  } = settings;
+  const { authenticationMethod, authenticationRequired } = settings;
 
   const wasSaving = usePrevious(isSaving);
 
@@ -121,55 +116,11 @@ export default function AuthenticationRequiredModalContent() {
               />
             </FormGroup>
 
-            <FormGroup>
-              <FormLabel>{translate('Username')}</FormLabel>
-
-              <FormInputGroup
-                type={inputTypes.TEXT}
-                name="username"
-                helpTextWarning={
-                  username?.value
-                    ? undefined
-                    : translate('AuthenticationRequiredUsernameHelpTextWarning')
-                }
-                onChange={onInputChange}
-                {...username}
-              />
-            </FormGroup>
-
-            <FormGroup>
-              <FormLabel>{translate('Password')}</FormLabel>
-
-              <FormInputGroup
-                type={inputTypes.PASSWORD}
-                name="password"
-                helpTextWarning={
-                  password?.value
-                    ? undefined
-                    : translate('AuthenticationRequiredPasswordHelpTextWarning')
-                }
-                onChange={onInputChange}
-                {...password}
-              />
-            </FormGroup>
-
-            <FormGroup>
-              <FormLabel>{translate('PasswordConfirmation')}</FormLabel>
-
-              <FormInputGroup
-                type={inputTypes.PASSWORD}
-                name="passwordConfirmation"
-                helpTextWarning={
-                  passwordConfirmation?.value
-                    ? undefined
-                    : translate(
-                        'AuthenticationRequiredPasswordConfirmationHelpTextWarning'
-                      )
-                }
-                onChange={onInputChange}
-                {...passwordConfirmation}
-              />
-            </FormGroup>
+            <AuthenticationMethodSettings
+              settings={settings}
+              showValidationWarnings={true}
+              onInputChange={onInputChange}
+            />
           </div>
         ) : null}
 
