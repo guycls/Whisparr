@@ -62,7 +62,7 @@ namespace NzbDrone.Common.Http
                 urlBase = "/" + urlBase;
             }
 
-            return string.Format("{0}://{1}:{2}{3}", protocol, host, port, urlBase);
+            return string.Format("{0}://{1}:{2}{3}", protocol, host.ToUrlHost(), port, urlBase);
         }
 
         public virtual HttpRequestBuilder Clone()
@@ -390,6 +390,13 @@ namespace NzbDrone.Common.Http
                 ContentData = data,
                 ContentType = contentType
             });
+
+            return this;
+        }
+
+        public virtual HttpRequestBuilder AllowRedirect(bool allowAutoRedirect = true)
+        {
+            AllowAutoRedirect = allowAutoRedirect;
 
             return this;
         }

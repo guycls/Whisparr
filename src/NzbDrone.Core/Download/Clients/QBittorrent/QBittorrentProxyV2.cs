@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Net;
 using NLog;
@@ -147,12 +147,12 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
 
         public void AddTorrentFromUrl(string torrentUrl, TorrentSeedConfiguration seedConfiguration, QBittorrentSettings settings)
         {
-            AddTorrentFromUrl(torrentUrl, seedConfiguration, settings, (QBittorrentState)settings.InitialState == QBittorrentState.Pause);
+            AddTorrentFromUrl(torrentUrl, seedConfiguration, settings, (QBittorrentState)settings.InitialState == QBittorrentState.Stop);
         }
 
         public void AddTorrentFromFile(string fileName, byte[] fileContent, TorrentSeedConfiguration seedConfiguration, QBittorrentSettings settings)
         {
-            AddTorrentFromFile(fileName, fileContent, seedConfiguration, settings, (QBittorrentState)settings.InitialState == QBittorrentState.Pause);
+            AddTorrentFromFile(fileName, fileContent, seedConfiguration, settings, (QBittorrentState)settings.InitialState == QBittorrentState.Stop);
         }
 
         public void AddTorrentFromUrl(string torrentUrl, TorrentSeedConfiguration seedConfiguration, QBittorrentSettings settings, bool paused)
@@ -257,8 +257,21 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                 request.AddFormParameter("category", settings.TvCategory);
             }
 
-            var paused = forcePaused ?? (QBittorrentState)settings.InitialState == QBittorrentState.Pause;
-            request.AddFormParameter("paused", paused ? "true" : "false");
+            var initialState = (QBittorrentState)settings.InitialState;
+            var stopped = forcePaused ?? initialState switch
+            {
+                QBittorrentState.Start => false,
+                QBittorrentState.Stop => true,
+                _ => (bool?)null
+            };
+
+            // Note: ForceStart is handled by separate api call, so skip the API version check for it
+            if (stopped.HasValue)
+            {
+                var stoppedParameterName = GetApiVersion(settings) >= new Version(2, 11, 0) ? "stopped" : "paused";
+
+                request.AddFormParameter(stoppedParameterName, stopped.Value);
+            }
 
             if (settings.SequentialOrder)
             {
@@ -295,7 +308,7 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
             catch (DownloadClientException ex)
             {
                 // setShareLimits was added in api v2.0.1 so catch it case of the unlikely event that someone has api v2.0
-                if (ex.InnerException is HttpException && (ex.InnerException as HttpException).Response.StatusCode == HttpStatusCode.NotFound)
+                if (ex.InnerException is HttpException httpException && httpException.Response.StatusCode == HttpStatusCode.NotFound)
                 {
                     return;
                 }
@@ -317,7 +330,7 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
             catch (DownloadClientException ex)
             {
                 // qBittorrent rejects all Prio commands with 409: Conflict if Options -> BitTorrent -> Torrent Queueing is not enabled
-                if (ex.InnerException is HttpException && (ex.InnerException as HttpException).Response.StatusCode == HttpStatusCode.Conflict)
+                if (ex.InnerException is HttpException httpException && httpException.Response.StatusCode == HttpStatusCode.Conflict)
                 {
                     return;
                 }
@@ -404,6 +417,15 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
             }
         }
 
+        public void AddTags(string hash, IEnumerable<string> tags, QBittorrentSettings settings)
+        {
+            var request = BuildRequest(settings).Resource("/api/v2/torrents/addTags")
+                .Post()
+                .AddFormParameter("hashes", hash)
+                .AddFormParameter("tags", string.Join(",", tags));
+            ProcessRequest(request, settings);
+        }
+
         private static HttpRequestBuilder BuildRequest(QBittorrentSettings settings)
         {
             var requestBuilder = new HttpRequestBuilder(settings.UseSsl, settings.Host, settings.Port, settings.UrlBase)
@@ -415,6 +437,10 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
             if (settings.ApiKey.IsNotNullOrWhiteSpace())
             {
                 requestBuilder.Headers["Authorization"] = $"Bearer {settings.ApiKey}";
+            }
+            else if (settings.Username.IsNotNullOrWhiteSpace() || settings.Password.IsNotNullOrWhiteSpace())
+            {
+                requestBuilder.NetworkCredential = new BasicNetworkCredential(settings.Username, settings.Password);
             }
 
             return requestBuilder;
@@ -430,14 +456,14 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
 
         private string ProcessRequest(HttpRequestBuilder requestBuilder, QBittorrentSettings settings)
         {
-            var request = requestBuilder.Build();
-            request.LogResponseContent = true;
-
             if (settings.ApiKey.IsNotNullOrWhiteSpace())
             {
+                var requestWithApiKey = requestBuilder.Build();
+                requestWithApiKey.LogResponseContent = true;
+
                 try
                 {
-                    return _httpClient.Execute(request).Content;
+                    return _httpClient.Execute(requestWithApiKey).Content;
                 }
                 catch (HttpException ex)
                 {
@@ -458,7 +484,9 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
 
             AuthenticateClient(requestBuilder, settings);
 
-            request.SuppressHttpErrorStatusCodes = new[] { HttpStatusCode.Forbidden };
+            var request = requestBuilder.Build();
+            request.LogResponseContent = true;
+            request.SuppressHttpErrorStatusCodes = [HttpStatusCode.Forbidden];
 
             try
             {

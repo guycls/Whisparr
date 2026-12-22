@@ -10,7 +10,7 @@ namespace NzbDrone.Core.Queue
     /// </summary>
     public class QueueContentComparer : IEqualityComparer<Queue>
     {
-        public static readonly QueueContentComparer Instance = new ();
+        public static readonly QueueContentComparer Instance = new();
 
         public bool Equals(Queue x, Queue y)
         {
@@ -27,8 +27,8 @@ namespace NzbDrone.Core.Queue
             return x.Id == y.Id &&
                    x.Title == y.Title &&
                    x.Size == y.Size &&
-                   x.Sizeleft == y.Sizeleft &&
-                   x.Timeleft == y.Timeleft &&
+                   x.SizeLeft == y.SizeLeft &&
+                   x.TimeLeft == y.TimeLeft &&
                    x.Status == y.Status &&
                    x.TrackedDownloadStatus == y.TrackedDownloadStatus &&
                    x.TrackedDownloadState == y.TrackedDownloadState &&

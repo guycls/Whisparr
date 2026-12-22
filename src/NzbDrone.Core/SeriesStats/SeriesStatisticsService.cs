@@ -3,6 +3,9 @@ using System.Linq;
 using NzbDrone.Common.Cache;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Profiles.Qualities;
+using NzbDrone.Core.Qualities;
+using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Events;
 
 namespace NzbDrone.Core.SeriesStats
@@ -10,7 +13,7 @@ namespace NzbDrone.Core.SeriesStats
     public interface ISeriesStatisticsService
     {
         List<SeriesStatistics> SeriesStatistics();
-        SeriesStatistics SeriesStatistics(int seriesId);
+        SeriesStatistics SeriesStatistics(int seriesId, int qualityProfileId);
     }
 
     public class SeriesStatisticsService : ISeriesStatisticsService,
@@ -22,24 +25,55 @@ namespace NzbDrone.Core.SeriesStats
         private const string AllStatsKey = "all";
 
         private readonly ISeriesStatisticsRepository _seriesStatisticsRepository;
-        private readonly ICached<List<SeriesStatistics>> _allStatsCache;
-        private readonly ICached<SeriesStatistics> _seriesStatsCache;
+        private readonly ISeriesService _seriesService;
+        private readonly IQualityProfileService _qualityProfileService;
 
-        public SeriesStatisticsService(ISeriesStatisticsRepository seriesStatisticsRepository, ICacheManager cacheManager)
+        // Only the query results are cached. Sorting by quality profile happens on every read,
+        // so a profile change does not need to invalidate anything.
+        private readonly ICached<List<SeasonStatistics>> _allStatsCache;
+        private readonly ICached<List<SeasonStatistics>> _seriesStatsCache;
+
+        public SeriesStatisticsService(ISeriesStatisticsRepository seriesStatisticsRepository,
+                                       ISeriesService seriesService,
+                                       IQualityProfileService qualityProfileService,
+                                       ICacheManager cacheManager)
         {
             _seriesStatisticsRepository = seriesStatisticsRepository;
-            _allStatsCache = cacheManager.GetCache<List<SeriesStatistics>>(GetType(), "all");
-            _seriesStatsCache = cacheManager.GetCache<SeriesStatistics>(GetType(), "series");
+            _seriesService = seriesService;
+            _qualityProfileService = qualityProfileService;
+            _allStatsCache = cacheManager.GetCache<List<SeasonStatistics>>(GetType(), "all");
+            _seriesStatsCache = cacheManager.GetCache<List<SeasonStatistics>>(GetType(), "series");
         }
 
         public List<SeriesStatistics> SeriesStatistics()
         {
-            return _allStatsCache.Get(AllStatsKey, ComputeAllStatistics);
+            var seasonStatistics = _allStatsCache.Get(AllStatsKey, () => _seriesStatisticsRepository.SeriesStatistics());
+            var seriesProfiles = _seriesService.GetAllSeriesQualityProfiles();
+            var profiles = _qualityProfileService.All().ToDictionary(p => p.Id);
+
+            return seasonStatistics
+                .GroupBy(s => s.SeriesId)
+                .Select(s =>
+                {
+                    var profileId = seriesProfiles.GetValueOrDefault(s.Key);
+                    profiles.TryGetValue(profileId, out var profile);
+                    return MapSeriesStatistics(s.ToList(), profile);
+                })
+                .ToList();
         }
 
-        public SeriesStatistics SeriesStatistics(int seriesId)
+        public SeriesStatistics SeriesStatistics(int seriesId, int qualityProfileId)
         {
-            return _seriesStatsCache.Get(GetSeriesKey(seriesId), () => ComputeSeriesStatistics(seriesId));
+            var stats = _seriesStatsCache.Get(GetSeriesKey(seriesId), () => _seriesStatisticsRepository.SeriesStatistics(seriesId));
+
+            if (stats == null || stats.Count == 0)
+            {
+                return new SeriesStatistics();
+            }
+
+            var profile = _qualityProfileService.Get(qualityProfileId);
+
+            return MapSeriesStatistics(stats, profile);
         }
 
         public void Handle(EpisodeImportedEvent message)
@@ -67,25 +101,6 @@ namespace NzbDrone.Core.SeriesStats
             }
         }
 
-        private List<SeriesStatistics> ComputeAllStatistics()
-        {
-            var seasonStatistics = _seriesStatisticsRepository.SeriesStatistics();
-
-            return seasonStatistics.GroupBy(s => s.SeriesId).Select(s => MapSeriesStatistics(s.ToList())).ToList();
-        }
-
-        private SeriesStatistics ComputeSeriesStatistics(int seriesId)
-        {
-            var stats = _seriesStatisticsRepository.SeriesStatistics(seriesId);
-
-            if (stats == null || stats.Count == 0)
-            {
-                return new SeriesStatistics();
-            }
-
-            return MapSeriesStatistics(stats);
-        }
-
         private void Invalidate(int seriesId)
         {
             _allStatsCache.Remove(AllStatsKey);
@@ -97,26 +112,37 @@ namespace NzbDrone.Core.SeriesStats
             return $"series-{seriesId}";
         }
 
-        private SeriesStatistics MapSeriesStatistics(List<SeasonStatistics> seasonStatistics)
+        private SeriesStatistics MapSeriesStatistics(List<SeasonStatistics> seasonStatistics, QualityProfile profile)
         {
             var seriesStatistics = new SeriesStatistics
-                                   {
-                                       SeasonStatistics = seasonStatistics,
-                                       SeriesId = seasonStatistics.First().SeriesId,
-                                       EpisodeFileCount = seasonStatistics.Sum(s => s.EpisodeFileCount),
-                                       EpisodeCount = seasonStatistics.Sum(s => s.EpisodeCount),
-                                       TotalEpisodeCount = seasonStatistics.Sum(s => s.TotalEpisodeCount),
-                                       SizeOnDisk = seasonStatistics.Sum(s => s.SizeOnDisk),
-                                       ReleaseGroups = seasonStatistics.SelectMany(s => s.ReleaseGroups).Distinct().ToList()
-                                   };
+            {
+                SeasonStatistics = seasonStatistics,
+                SeriesId = seasonStatistics.First().SeriesId,
+                EpisodeFileCount = seasonStatistics.Sum(s => s.EpisodeFileCount),
+                EpisodeCount = seasonStatistics.Sum(s => s.EpisodeCount),
+                TotalEpisodeCount = seasonStatistics.Sum(s => s.TotalEpisodeCount),
+                SizeOnDisk = seasonStatistics.Sum(s => s.SizeOnDisk),
+                ReleaseGroups = seasonStatistics.SelectMany(s => s.ReleaseGroups).Distinct().ToList(),
+                EpisodeFileQualities = SortQualities(seasonStatistics.SelectMany(s => s.EpisodeFileQualities).Distinct().ToList(), profile)
+            };
 
             var nextAiring = seasonStatistics.Where(s => s.NextAiring != null).MinBy(s => s.NextAiring);
             var previousAiring = seasonStatistics.Where(s => s.PreviousAiring != null).MaxBy(s => s.PreviousAiring);
 
-            seriesStatistics.NextAiringString = nextAiring?.NextAiringString;
-            seriesStatistics.PreviousAiringString = previousAiring?.PreviousAiringString;
+            seriesStatistics.NextAiring = nextAiring?.NextAiring;
+            seriesStatistics.PreviousAiring = previousAiring?.PreviousAiring;
 
             return seriesStatistics;
+        }
+
+        private static List<Quality> SortQualities(List<Quality> qualities, QualityProfile profile)
+        {
+            if (profile == null)
+            {
+                return qualities;
+            }
+
+            return qualities.OrderBy(q => profile.GetIndex(q.Id).Index).ToList();
         }
     }
 }

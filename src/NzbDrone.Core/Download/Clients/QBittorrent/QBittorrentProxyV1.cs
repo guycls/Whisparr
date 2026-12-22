@@ -133,12 +133,12 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
 
         public void AddTorrentFromUrl(string torrentUrl, TorrentSeedConfiguration seedConfiguration, QBittorrentSettings settings)
         {
-            AddTorrentFromUrl(torrentUrl, seedConfiguration, settings, (QBittorrentState)settings.InitialState == QBittorrentState.Pause);
+            AddTorrentFromUrl(torrentUrl, seedConfiguration, settings, (QBittorrentState)settings.InitialState == QBittorrentState.Stop);
         }
 
         public void AddTorrentFromFile(string fileName, byte[] fileContent, TorrentSeedConfiguration seedConfiguration, QBittorrentSettings settings)
         {
-            AddTorrentFromFile(fileName, fileContent, seedConfiguration, settings, (QBittorrentState)settings.InitialState == QBittorrentState.Pause);
+            AddTorrentFromFile(fileName, fileContent, seedConfiguration, settings, (QBittorrentState)settings.InitialState == QBittorrentState.Stop);
         }
 
         public void AddTorrentFromUrl(string torrentUrl, TorrentSeedConfiguration seedConfiguration, QBittorrentSettings settings, bool paused)
@@ -205,7 +205,7 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
             catch (DownloadClientException ex)
             {
                 // if setCategory fails due to method not being found, then try older setLabel command for qBittorrent < v.3.3.5
-                if (ex.InnerException is HttpException && (ex.InnerException as HttpException).Response.StatusCode == HttpStatusCode.NotFound)
+                if (ex.InnerException is HttpException httpException && httpException.Response.StatusCode == HttpStatusCode.NotFound)
                 {
                     var setLabelRequest = BuildRequest(settings).Resource("/command/setLabel")
                                                                 .Post()
@@ -247,7 +247,7 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
             catch (DownloadClientException ex)
             {
                 // qBittorrent rejects all Prio commands with 403: Forbidden if Options -> BitTorrent -> Torrent Queueing is not enabled
-                if (ex.InnerException is HttpException && (ex.InnerException as HttpException).Response.StatusCode == HttpStatusCode.Forbidden)
+                if (ex.InnerException is HttpException httpException && httpException.Response.StatusCode == HttpStatusCode.Forbidden)
                 {
                     return;
                 }
@@ -259,8 +259,8 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
         public void PauseTorrent(string hash, QBittorrentSettings settings)
         {
             var request = BuildRequest(settings).Resource("/command/pause")
-                                                 .Post()
-                                                 .AddFormParameter("hash", hash);
+                                                .Post()
+                                                .AddFormParameter("hash", hash);
             ProcessRequest(request, settings);
         }
 
@@ -311,6 +311,11 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
                                                     .AddFormParameter("priority", "0");
                 ProcessRequest(request, settings);
             }
+        }
+
+        public void AddTags(string hash, IEnumerable<string> tags, QBittorrentSettings settings)
+        {
+            // Not supported on api v1
         }
 
         private HttpRequestBuilder BuildRequest(QBittorrentSettings settings)

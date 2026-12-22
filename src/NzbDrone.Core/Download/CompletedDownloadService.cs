@@ -1,9 +1,8 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NLog;
-using NLog.Fluent;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation.Extensions;
@@ -40,6 +39,7 @@ namespace NzbDrone.Core.Download
         private readonly ITrackedDownloadAlreadyImported _trackedDownloadAlreadyImported;
         private readonly IDownloadHistoryService _downloadHistoryService;
         private readonly IMediaFileService _mediaFileService;
+        private readonly IRejectedImportService _rejectedImportService;
         private readonly ISiteRipDownloadRepository _siteRipDownloadRepository;
         private readonly Logger _logger;
 
@@ -53,6 +53,7 @@ namespace NzbDrone.Core.Download
                                         ITrackedDownloadAlreadyImported trackedDownloadAlreadyImported,
                                         IDownloadHistoryService downloadHistoryService,
                                         IMediaFileService mediaFileService,
+                                        IRejectedImportService rejectedImportService,
                                         ISiteRipDownloadRepository siteRipDownloadRepository,
                                         Logger logger)
         {
@@ -66,6 +67,7 @@ namespace NzbDrone.Core.Download
             _trackedDownloadAlreadyImported = trackedDownloadAlreadyImported;
             _downloadHistoryService = downloadHistoryService;
             _mediaFileService = mediaFileService;
+            _rejectedImportService = rejectedImportService;
             _siteRipDownloadRepository = siteRipDownloadRepository;
             _logger = logger;
         }
@@ -122,6 +124,7 @@ namespace NzbDrone.Core.Download
                             Episodes = new List<Episode> { externalIdEpisode },
                             ParsedEpisodeInfo = new ParsedEpisodeInfo
                             {
+                                ReleaseTitle = trackedDownload.DownloadItem.Title,
                                 Quality = new QualityModel(),
                                 Languages = LanguageParser.ParseLanguages(trackedDownload.DownloadItem.Title),
                                 ExternalId = externalIdEpisode.ExternalId
@@ -233,9 +236,12 @@ namespace NzbDrone.Core.Download
             {
                 var firstResult = importResults.First();
 
-                if (firstResult.Result == ImportResultType.Rejected && firstResult.ImportDecision.LocalEpisode == null)
+                if (_rejectedImportService.Process(trackedDownload, firstResult))
                 {
-                    trackedDownload.Warn(new TrackedDownloadStatusMessage(firstResult.Errors.First(), new List<string>()));
+                    if (trackedDownload.State != TrackedDownloadState.FailedPending)
+                    {
+                        SendManualInteractionRequiredNotification(trackedDownload);
+                    }
 
                     return;
                 }
@@ -317,14 +323,14 @@ namespace NzbDrone.Core.Download
                 }
                 else
                 {
-                    _logger.Debug()
+                    _logger.ForDebugEvent()
                            .Message("No Episodes were just imported, but all episodes were previously imported, possible issue with download history.")
                            .Property("SeriesId", trackedDownload.RemoteEpisode.Series.Id)
                            .Property("DownloadId", trackedDownload.DownloadItem.DownloadId)
                            .Property("Title", trackedDownload.DownloadItem.Title)
                            .Property("Path", trackedDownload.ImportItem.OutputPath.ToString())
                            .WriteSentryWarn("DownloadHistoryIncomplete")
-                           .Write();
+                           .Log();
                 }
 
                 trackedDownload.State = TrackedDownloadState.Imported;
@@ -462,6 +468,8 @@ namespace NzbDrone.Core.Download
         {
             if (!trackedDownload.HasNotifiedManualInteractionRequired)
             {
+                _logger.Warn("Import blocked for '{0}': {1}", trackedDownload.DownloadItem.Title, trackedDownload.StatusMessages.SelectMany(m => m.Messages).ConcatToString("; "));
+
                 var grabbedHistories = _historyService.FindByDownloadId(trackedDownload.DownloadItem.DownloadId).Where(h => h.EventType == EpisodeHistoryEventType.Grabbed).ToList();
 
                 trackedDownload.HasNotifiedManualInteractionRequired = true;

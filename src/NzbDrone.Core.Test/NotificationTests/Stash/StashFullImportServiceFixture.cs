@@ -390,9 +390,11 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
             result.Skipped.Should().Be(2);
             result.Failed.Should().Be(0);
             _actions.Should().Equal("resolve", "add", "refresh-new", "resolve", "resolve", "add", "refresh-new", "import");
-            Mocker.GetMock<IExecute<ManualImportCommand>>().Verify(s => s.Execute(It.Is<ManualImportCommand>(command =>
-                command.Files[0].SeriesId == 8 &&
-                command.Files[0].EpisodeIds.Contains(20))), Times.Once);
+            Mocker.GetMock<IExecute<ManualImportCommand>>().Verify(
+                s => s.Execute(It.Is<ManualImportCommand>(command =>
+                    command.Files[0].SeriesId == 8 &&
+                    command.Files[0].EpisodeIds.Contains(20))),
+                Times.Once);
         }
 
         [Test]

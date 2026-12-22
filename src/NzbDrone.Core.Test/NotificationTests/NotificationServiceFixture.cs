@@ -118,7 +118,7 @@ namespace NzbDrone.Core.Test.NotificationTests
 
             var message = _messages.Should().ContainSingle().Subject;
 
-            message.Message.Should().Be("Studio - 20242024-01-02 - Scene 1 [WEBDL-720p]");
+            message.Message.Should().Be("Studio - 2024-01-02 - Scene 1 [WEBDL-720p]");
             message.Series.Should().Be(_series);
             message.Episodes.Select(e => e.Id).Should().Equal(1);
             message.EpisodeFiles.Should().HaveCount(1);

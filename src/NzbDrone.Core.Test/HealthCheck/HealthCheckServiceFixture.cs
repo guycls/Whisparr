@@ -84,7 +84,7 @@ namespace NzbDrone.Core.Test.HealthCheck
 
         public Core.HealthCheck.HealthCheck Check()
         {
-            return new Core.HealthCheck.HealthCheck(GetType(), HealthCheckResult.Warning, "Something is wrong");
+            return new Core.HealthCheck.HealthCheck(GetType(), HealthCheckResult.Warning, HealthCheckReason.ServerNotification, "Something is wrong");
         }
     }
 

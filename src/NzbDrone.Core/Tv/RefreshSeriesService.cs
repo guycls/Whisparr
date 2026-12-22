@@ -31,6 +31,7 @@ namespace NzbDrone.Core.Tv
         private readonly ICheckIfSeriesShouldBeRefreshed _checkIfSeriesShouldBeRefreshed;
         private readonly IConfigService _configService;
         private readonly ICommandProgressReporter _commandProgressReporter;
+        private readonly ICommandResultReporter _commandResultReporter;
         private readonly Logger _logger;
 
         public RefreshSeriesService(IProvideSeriesInfo seriesInfo,
@@ -45,6 +46,7 @@ namespace NzbDrone.Core.Tv
                                     ICheckIfSeriesShouldBeRefreshed checkIfSeriesShouldBeRefreshed,
                                     IConfigService configService,
                                     ICommandProgressReporter commandProgressReporter,
+                                    ICommandResultReporter commandResultReporter,
                                     Logger logger)
         {
             _seriesInfo = seriesInfo;
@@ -59,6 +61,7 @@ namespace NzbDrone.Core.Tv
             _checkIfSeriesShouldBeRefreshed = checkIfSeriesShouldBeRefreshed;
             _configService = configService;
             _commandProgressReporter = commandProgressReporter;
+            _commandResultReporter = commandResultReporter;
             _logger = logger;
         }
 
@@ -279,6 +282,10 @@ namespace NzbDrone.Core.Tv
                         _logger.Error("Series '{0}' (tvdbid {1}) was not found, it may have been removed from TheTVDB.", series.Title, series.TvdbId);
                         UpdateOsHashes(series);
                         processedSeries.Add(series);
+
+                        // Mark the result as indeterminate so it's not marked as a full success,
+                        // but we can still process other series if needed.
+                        _commandResultReporter.Report(CommandResult.Indeterminate);
                     }
                     catch (Exception e)
                     {
@@ -287,7 +294,10 @@ namespace NzbDrone.Core.Tv
                         RescanSeries(series, isNew, trigger);
                         UpdateOsHashes(series);
                         processedSeries.Add(series);
-                        throw;
+
+                        // Mark the result as indeterminate so it's not marked as a full success,
+                        // but we can still process other series if needed.
+                        _commandResultReporter.Report(CommandResult.Indeterminate);
                     }
                 }
             }

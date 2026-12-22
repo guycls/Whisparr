@@ -48,7 +48,11 @@ namespace NzbDrone.Core.MediaCover
                 Quality = 92
             });
 
-            _decoderOptions = new DecoderOptions { Configuration = configuration };
+            _decoderOptions = new DecoderOptions
+            {
+                Configuration = configuration,
+                SkipMetadata = true
+            };
         }
 
         public void Resize(string source, string destination, int height)
@@ -60,11 +64,9 @@ namespace NzbDrone.Core.MediaCover
 
             try
             {
-                using (var image = Image.Load(_decoderOptions, source))
-                {
-                    image.Mutate(x => x.Resize(0, height));
-                    image.Save(destination);
-                }
+                using var image = Image.Load(_decoderOptions, source);
+                image.Mutate(x => x.Resize(0, height));
+                image.Save(destination);
             }
             catch
             {

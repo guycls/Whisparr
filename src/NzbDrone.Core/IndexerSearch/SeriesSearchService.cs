@@ -54,6 +54,7 @@ namespace NzbDrone.Core.IndexerSearch
         private void SearchIndividualScenes(Series series, bool userInvokedSearch)
         {
             var downloadedCount = 0;
+            var upgradeAllowed = series.QualityProfile.Value.UpgradeAllowed;
             var episodes = _episodeService.GetEpisodeBySeries(series.Id);
 
             foreach (var episode in episodes.Where(e => e.Monitored && e.AirDate.IsNullOrWhiteSpace()))
@@ -63,6 +64,7 @@ namespace NzbDrone.Core.IndexerSearch
 
             var scenesToSearch = episodes
                 .Where(e => e.Monitored && e.AirDate.IsNotNullOrWhiteSpace())
+                .Where(e => upgradeAllowed || !e.HasFile)
                 .OrderBy(e => e.SeasonNumber)
                 .ThenBy(e => e.AirDate)
                 .ToList();
@@ -86,6 +88,7 @@ namespace NzbDrone.Core.IndexerSearch
         private void SearchByReleaseYear(Series series, bool userInvokedSearch)
         {
             var downloadedCount = 0;
+            var profile = series.QualityProfile.Value;
 
             if (series.Seasons.None(s => s.Monitored))
             {
@@ -120,7 +123,7 @@ namespace NzbDrone.Core.IndexerSearch
                 {
                     CommandCancellation.ThrowIfCancelled();
 
-                    var decisions = _releaseSearchService.SeasonSearch(series.Id, season.SeasonNumber, false, true, userInvokedSearch, false).GetAwaiter().GetResult();
+                    var decisions = _releaseSearchService.SeasonSearch(series.Id, season.SeasonNumber, !profile.UpgradeAllowed, true, userInvokedSearch, false).GetAwaiter().GetResult();
                     var processDecisions = _processDownloadDecisions.ProcessDecisions(decisions).GetAwaiter().GetResult();
                     downloadedCount += processDecisions.Grabbed.Count;
 

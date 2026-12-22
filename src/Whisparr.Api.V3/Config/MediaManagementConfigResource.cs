@@ -23,6 +23,7 @@ namespace Whisparr.Api.V3.Config
         public string ChownGroup { get; set; }
 
         public EpisodeTitleRequiredType EpisodeTitleRequired { get; set; }
+        public bool SkipFreeSpaceCheckWhenGrabbing { get; set; }
         public bool SkipFreeSpaceCheckWhenImporting { get; set; }
         public int MinimumFreeSpaceWhenImporting { get; set; }
         public bool CopyUsingHardlinks { get; set; }
@@ -31,6 +32,7 @@ namespace Whisparr.Api.V3.Config
         public bool ImportExtraFiles { get; set; }
         public string ExtraFileExtensions { get; set; }
         public bool EnableMediaInfo { get; set; }
+        public string UserRejectedExtensions { get; set; }
 
         public MonitoredSearchMode MonitoredSearchMode { get; set; }
         public bool DisableSearch429Retries { get; set; }
@@ -60,6 +62,7 @@ namespace Whisparr.Api.V3.Config
 
                 EpisodeTitleRequired = model.EpisodeTitleRequired,
                 SkipFreeSpaceCheckWhenImporting = model.SkipFreeSpaceCheckWhenImporting,
+                SkipFreeSpaceCheckWhenGrabbing = model.SkipFreeSpaceCheckWhenGrabbing,
                 MinimumFreeSpaceWhenImporting = model.MinimumFreeSpaceWhenImporting,
                 CopyUsingHardlinks = model.CopyUsingHardlinks,
                 UseScriptImport = model.UseScriptImport,
@@ -67,6 +70,7 @@ namespace Whisparr.Api.V3.Config
                 ImportExtraFiles = model.ImportExtraFiles,
                 ExtraFileExtensions = model.ExtraFileExtensions,
                 EnableMediaInfo = model.EnableMediaInfo,
+                UserRejectedExtensions = model.UserRejectedExtensions,
                 MonitoredSearchMode = model.MonitoredSearchMode,
                 DisableSearch429Retries = model.DisableSearch429Retries,
                 IgnoreSceneDate = model.IgnoreSceneDate,

@@ -23,8 +23,6 @@ namespace NzbDrone.Core.HealthCheck.Checks
 
         public override HealthCheck Check()
         {
-            ServiceTimeResponse result;
-
             try
             {
                 var request = _cloudRequestBuilder.Create()
@@ -32,22 +30,23 @@ namespace NzbDrone.Core.HealthCheck.Checks
                     .Build();
 
                 var response = _client.Execute(request);
-                result = Json.Deserialize<ServiceTimeResponse>(response.Content);
+                var result = Json.Deserialize<ServiceTimeResponse>(response.Content);
+                var systemTime = DateTime.UtcNow;
+
+                // +/- more than 1 day
+                if (Math.Abs(result.DateTimeUtc.Subtract(systemTime).TotalDays) >= 1)
+                {
+                    _logger.Error("System time mismatch. SystemTime: {0} Expected Time: {1}. Update system time", systemTime, result.DateTimeUtc);
+                    return new HealthCheck(GetType(),
+                        HealthCheckResult.Error,
+                        HealthCheckReason.SystemTime,
+                        _localizationService.GetLocalizedString("SystemTimeHealthCheckMessage"),
+                        "#system-time-off");
+                }
             }
-            catch (Exception ex)
+            catch (Exception e)
             {
-                _logger.Debug(ex, "Unable to get the time from the server, skipping system time check");
-
-                return new HealthCheck(GetType());
-            }
-
-            var systemTime = DateTime.UtcNow;
-
-            // +/- more than 1 day
-            if (Math.Abs(result.DateTimeUtc.Subtract(systemTime).TotalDays) >= 1)
-            {
-                _logger.Error("System time mismatch. SystemTime: {0} Expected Time: {1}. Update system time", systemTime, result.DateTimeUtc);
-                return new HealthCheck(GetType(), HealthCheckResult.Error, _localizationService.GetLocalizedString("SystemTimeHealthCheckMessage"), "#system-time-off");
+                _logger.Warn(e, "Unable to verify system time");
             }
 
             return new HealthCheck(GetType());

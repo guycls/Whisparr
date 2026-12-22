@@ -2,14 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using FizzWare.NBuilder;
 using FluentAssertions;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.Datastore;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
 
@@ -27,7 +30,8 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
                       {
                           Id = 1,
                           Title = "Title",
-                          Seasons = new List<Season>()
+                          Seasons = new List<Season>(),
+                          QualityProfile = new LazyLoaded<QualityProfile>(Builder<QualityProfile>.CreateNew().With(q => q.UpgradeAllowed = true).Build())
                       };
 
             Mocker.GetMock<ICommandProgressReporter>();
@@ -54,7 +58,7 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             Mocker.GetMock<IProcessDownloadDecisions>()
                   .Setup(s => s.ProcessDecisions(It.IsAny<List<DownloadDecision>>()))
-                  .Returns(Task.FromResult(new ProcessedDecisions(new List<DownloadDecision>(), new List<DownloadDecision>(), new List<DownloadDecision>())));
+                  .ReturnsAsync(new ProcessedDecisions(new List<DownloadDecision>(), new List<DownloadDecision>(), new List<DownloadDecision>()));
         }
 
         [Test]
@@ -99,6 +103,44 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
 
             Mocker.GetMock<ISearchForReleases>()
                   .Verify(v => v.EpisodeSearch(It.Is<Episode>(e => e.Id == withFile.Id), true, false, null, null), Times.Once);
+        }
+
+        [Test]
+        public void should_only_search_missing_if_profile_does_not_allow_upgrades()
+        {
+            _series.Seasons = new List<Season>
+            {
+                new Season { SeasonNumber = 0, Monitored = false },
+                new Season { SeasonNumber = 1, Monitored = true }
+            };
+
+            _series.QualityProfile.Value.UpgradeAllowed = false;
+
+            GivenReleaseYearMode();
+
+            Subject.Execute(new SeriesSearchCommand { SeriesId = _series.Id, Trigger = CommandTrigger.Manual });
+
+            Mocker.GetMock<ISearchForReleases>()
+                .Verify(v => v.SeasonSearch(_series.Id, It.IsAny<int>(), true, true, true, false, null), Times.Exactly(_series.Seasons.Count(s => s.Monitored)));
+        }
+
+        [Test]
+        public void should_skip_scenes_that_have_a_file_if_profile_does_not_allow_upgrades()
+        {
+            var withFile = new Episode { Id = 1, SeriesId = _series.Id, Monitored = true, AirDate = "2024-01-01", EpisodeFileId = 10 };
+            var missing = new Episode { Id = 2, SeriesId = _series.Id, Monitored = true, AirDate = "2024-01-02" };
+
+            GivenEpisodes(withFile, missing);
+
+            _series.QualityProfile.Value.UpgradeAllowed = false;
+
+            Subject.Execute(new SeriesSearchCommand { SeriesId = _series.Id, Trigger = CommandTrigger.Manual });
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(It.Is<Episode>(e => e.Id == missing.Id), true, false, null, null), Times.Once);
+
+            Mocker.GetMock<ISearchForReleases>()
+                  .Verify(v => v.EpisodeSearch(It.Is<Episode>(e => e.Id == withFile.Id), true, false, null, null), Times.Never);
         }
 
         [Test]

@@ -35,7 +35,6 @@ namespace NzbDrone.Common.Disk
         bool TryRenameFile(string source, string destination);
         bool TryCreateHardLink(string source, string destination);
         FileLinkIdentity GetFileLinkIdentity(string path);
-        bool TryCreateRefLink(string source, string destination);
         void DeleteFolder(string path, bool recursive);
         string ReadAllText(string filePath);
         void WriteAllText(string filename, string contents);

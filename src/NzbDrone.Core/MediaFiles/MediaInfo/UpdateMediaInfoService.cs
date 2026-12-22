@@ -148,10 +148,8 @@ namespace NzbDrone.Core.MediaFiles.MediaInfo
                 return null;
             }
 
-            var augmented = new AugmentQualityFromMediaInfo(_logger).AugmentQuality(new LocalEpisode
-            {
-                MediaInfo = mediaInfo
-            }, null);
+            var localEpisode = new LocalEpisode { MediaInfo = mediaInfo };
+            var augmented = new AugmentQualityFromMediaInfo(_logger).AugmentQuality(localEpisode, null);
 
             if (augmented == null || augmented.Resolution <= 0)
             {

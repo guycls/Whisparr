@@ -6,7 +6,6 @@ using NLog;
 using NUnit.Framework;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
-using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.Download.Clients.QBittorrent;
 using NzbDrone.Core.Download.TrackedDownloads;
@@ -105,7 +104,7 @@ namespace NzbDrone.Core.Test.SiteRipTests
                   .Setup(s => s.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<List<int>>()))
                   .Returns(new List<ImportResult>
                   {
-                      new ImportResult(new ImportDecision(new LocalEpisode(), new Rejection("test")), new EpisodeFile())
+                      new ImportResult(new ImportDecision(new LocalEpisode(), new ImportRejection(ImportRejectionReason.Unknown, "test")), new EpisodeFile())
                   });
         }
 
@@ -235,7 +234,7 @@ namespace NzbDrone.Core.Test.SiteRipTests
                   .Setup(s => s.ProcessPath(It.IsAny<string>(), It.IsAny<ImportMode>(), It.IsAny<Series>(), It.IsAny<DownloadClientItem>(), It.IsAny<List<int>>()))
                   .Returns(new List<ImportResult>
                   {
-                      new ImportResult(new ImportDecision(new LocalEpisode(), new Rejection("test")), "Failed to import episode")
+                      new ImportResult(new ImportDecision(new LocalEpisode(), new ImportRejection(ImportRejectionReason.Unknown, "test")), "Failed to import episode")
                   });
 
             var trackedDownload = CreateTrackedDownload(outputPath: string.Empty);

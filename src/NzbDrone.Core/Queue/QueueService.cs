@@ -26,7 +26,7 @@ namespace NzbDrone.Core.Queue
         private readonly ISiteRipPendingFileService _siteRipPendingFileService;
         private readonly IEpisodeService _episodeService;
         private readonly ISeriesService _seriesService;
-        private static List<Queue> _queue = new ();
+        private static List<Queue> _queue = new();
 
         public QueueService(IEventAggregator eventAggregator,
                             ISiteRipProgressService siteRipProgressService,
@@ -115,9 +115,9 @@ namespace NzbDrone.Core.Queue
                 Quality = trackedDownload.RemoteEpisode?.ParsedEpisodeInfo.Quality ?? new QualityModel(Quality.Unknown),
                 Title = siteRipDetails.FormatTitle(episode, Parser.Parser.RemoveFileExtension(trackedDownload.DownloadItem.Title)),
                 Size = trackedDownload.DownloadItem.TotalSize,
-                Sizeleft = trackedDownload.DownloadItem.RemainingSize,
-                Timeleft = trackedDownload.DownloadItem.RemainingTime,
-                Status = trackedDownload.DownloadItem.Status.ToString(),
+                SizeLeft = trackedDownload.DownloadItem.RemainingSize,
+                TimeLeft = trackedDownload.DownloadItem.RemainingTime,
+                Status = Enum.TryParse(trackedDownload.DownloadItem.Status.ToString(), out QueueStatus outValue) ? outValue : QueueStatus.Unknown,
                 TrackedDownloadStatus = trackedDownload.Status,
                 TrackedDownloadState = trackedDownload.State,
                 StatusMessages = trackedDownload.StatusMessages.ToList(),
@@ -137,12 +137,12 @@ namespace NzbDrone.Core.Queue
             if (siteRipDetails.TryGetProgress(episode, out var progress))
             {
                 queue.Size = progress.TotalSize;
-                queue.Sizeleft = progress.RemainingSize;
+                queue.SizeLeft = progress.RemainingSize;
             }
 
-            if (queue.Timeleft.HasValue)
+            if (queue.TimeLeft.HasValue)
             {
-                queue.EstimatedCompletionTime = DateTime.UtcNow.Add(queue.Timeleft.Value);
+                queue.EstimatedCompletionTime = DateTime.UtcNow.Add(queue.TimeLeft.Value);
             }
 
             return queue;

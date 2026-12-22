@@ -43,17 +43,17 @@ namespace NzbDrone.Core.Test.SiteRipTests
 
     internal static class TestTorrentBuilder
     {
-        public static byte[] CreateMultiFileTorrent(params (string path, long size)[] files)
+        public static byte[] CreateMultiFileTorrent(params (string Path, long Size)[] files)
         {
             var fileList = new BEncodedList();
 
             foreach (var file in files)
             {
-                var pathParts = file.path.Split('/').Select(part => (BEncodedString)part).ToArray();
+                var pathParts = file.Path.Split('/').Select(part => (BEncodedString)part).ToArray();
 
                 fileList.Add(new BEncodedDictionary
                 {
-                    { "length", (BEncodedNumber)file.size },
+                    { "length", (BEncodedNumber)file.Size },
                     { "path", new BEncodedList(pathParts) }
                 });
             }

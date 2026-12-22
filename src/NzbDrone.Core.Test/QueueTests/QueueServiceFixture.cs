@@ -109,7 +109,7 @@ namespace NzbDrone.Core.Test.QueueTests
 
             item.Title.Should().Be($"{episode.Title} [SiteRIP]");
             item.Size.Should().Be(1000);
-            item.Sizeleft.Should().Be(250);
+            item.SizeLeft.Should().Be(250);
 
             queue.Where(q => q.Episode.Id != episode.Id)
                  .Should().OnlyContain(q => q.Size == _trackedDownloads.First().DownloadItem.TotalSize);
