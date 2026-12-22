@@ -10,9 +10,10 @@ function createMapStateToProps() {
     (state: AppState) => state.system.status,
     (status) => {
       return {
-        formsAuth:
+        showSignOut:
           status.item.authentication === 'forms' ||
           status.item.authentication === 'oidc',
+        isDocker: status.item.isDocker,
       };
     }
   );
@@ -24,7 +25,8 @@ const mapDispatchToProps = {
 };
 
 interface PageHeaderActionsMenuConnectorProps {
-  formsAuth: boolean;
+  showSignOut: boolean;
+  isDocker: boolean;
   onKeyboardShortcutsPress(): void;
   restart(): void;
   shutdown(): void;

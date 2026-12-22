@@ -9,7 +9,8 @@ import { align, icons, kinds } from 'Helpers/Props';
 import translate from 'Utilities/String/translate';
 
 interface PageHeaderActionsMenuProps {
-  formsAuth: boolean;
+  showSignOut: boolean;
+  isDocker: boolean;
   onKeyboardShortcutsPress(): void;
   onRestartPress(): void;
   onShutdownPress(): void;
@@ -17,7 +18,8 @@ interface PageHeaderActionsMenuProps {
 
 function PageHeaderActionsMenu(props: PageHeaderActionsMenuProps) {
   const {
-    formsAuth,
+    showSignOut,
+    isDocker,
     onKeyboardShortcutsPress,
     onRestartPress,
     onShutdownPress,
@@ -51,21 +53,26 @@ function PageHeaderActionsMenu(props: PageHeaderActionsMenuProps) {
             {translate('KeyboardShortcuts')}
           </MenuItem>
 
-          <MenuItemSeparator />
+          {/* Docker restarts and stops the container itself */}
+          {!isDocker && <MenuItemSeparator />}
 
-          <MenuItem onPress={onRestartPress}>
-            <Icon name={icons.RESTART} />
-            {translate('Restart')}
-          </MenuItem>
+          {!isDocker && (
+            <MenuItem onPress={onRestartPress}>
+              <Icon name={icons.RESTART} />
+              {translate('Restart')}
+            </MenuItem>
+          )}
 
-          <MenuItem onPress={onShutdownPress}>
-            <Icon name={icons.SHUTDOWN} kind={kinds.DANGER} />
-            {translate('Shutdown')}
-          </MenuItem>
+          {!isDocker && (
+            <MenuItem onPress={onShutdownPress}>
+              <Icon name={icons.SHUTDOWN} kind={kinds.DANGER} />
+              {translate('Shutdown')}
+            </MenuItem>
+          )}
 
-          {formsAuth && <MenuItemSeparator />}
+          {showSignOut && <MenuItemSeparator />}
 
-          {formsAuth && (
+          {showSignOut && (
             <MenuItem to={`${window.Whisparr.urlBase}/logout`} noRouter={true}>
               <Icon name={icons.LOGOUT} />
               {translate('Logout')}
