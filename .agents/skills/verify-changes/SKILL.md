@@ -21,7 +21,7 @@ dotnet test src/NzbDrone.Core.Test/Whisparr.Core.Test.csproj --no-build -c Relea
 - The container test in `src/NzbDrone.Host.Test/` catches dependency injection mistakes. Run it after adding, removing or rewiring services.
 - `test.sh` runs the test assemblies the way CI does.
 
-**"You must install or update .NET to run this application":** the projects target .NET 6. If only a newer runtime is installed, set the environment variable `DOTNET_ROLL_FORWARD=Major` for the test run.
+**"You must install or update .NET to run this application":** the projects target .NET 10. Install the .NET 10 SDK, or set the environment variable `DOTNET_ROLL_FORWARD=Major` for the test run if only a newer runtime is installed.
 
 **Build output** goes to `_output`, `_temp` and `_tests` in the repository root, which git ignores. Use a copy of the repository for trial builds you want to throw away.
 

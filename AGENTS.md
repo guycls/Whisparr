@@ -1,6 +1,6 @@
 # Agent guide
 
-Whisparr v2 fork, derived from Sonarr. The backend is C# on .NET 6, the frontend is React, Redux and Material UI, and the database is SQLite or PostgreSQL. The [README](README.md) lists what this fork adds.
+Whisparr v2 fork, derived from Sonarr. The backend is C# on .NET 10, the frontend is React, Redux and Material UI, and the database is SQLite or PostgreSQL. The [README](README.md) lists what this fork adds.
 
 ## Working rules
 
@@ -16,7 +16,7 @@ Whisparr v2 fork, derived from Sonarr. The backend is C# on .NET 6, the frontend
 | Path | Contents |
 |------|----------|
 | `src/NzbDrone.Core/` | Business logic, database, providers, migrations |
-| `src/Whisparr.Api.V3/` | REST controllers, resources, `openapi.json` |
+| `src/Whisparr.Api.V3/` | REST controllers and resources |
 | `src/Whisparr.Http/` | REST base classes and authentication |
 | `src/NzbDrone.Common/` | Disk, HTTP, cache and other utilities |
 | `src/NzbDrone.Host/` | Startup and middleware |
