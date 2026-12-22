@@ -270,6 +270,26 @@ class MediaManagement extends Component<MediaManagementProps> {
                   isAdvanced={true}
                   size={sizes.MEDIUM}
                 >
+                  <FormLabel>
+                    {translate('SkipFreeSpaceCheckWhenGrabbing')}
+                  </FormLabel>
+
+                  <FormInputGroup
+                    type={inputTypes.CHECK}
+                    name="skipFreeSpaceCheckWhenGrabbing"
+                    helpText={translate(
+                      'SkipFreeSpaceCheckWhenGrabbingHelpText'
+                    )}
+                    onChange={onInputChange}
+                    {...settings.skipFreeSpaceCheckWhenGrabbing}
+                  />
+                </FormGroup>
+
+                <FormGroup
+                  advancedSettings={advancedSettings}
+                  isAdvanced={true}
+                  size={sizes.MEDIUM}
+                >
                   <FormLabel>{translate('MinimumFreeSpace')}</FormLabel>
 
                   <FormInputGroup
@@ -372,6 +392,24 @@ class MediaManagement extends Component<MediaManagementProps> {
                     />
                   </FormGroup>
                 ) : null}
+
+                <FormGroup
+                  advancedSettings={advancedSettings}
+                  isAdvanced={true}
+                >
+                  <FormLabel>{translate('UserRejectedExtensions')}</FormLabel>
+
+                  <FormInputGroup
+                    type={inputTypes.TEXT}
+                    name="userRejectedExtensions"
+                    helpTexts={[
+                      translate('UserRejectedExtensionsHelpText'),
+                      translate('UserRejectedExtensionsTextsExamples'),
+                    ]}
+                    onChange={onInputChange}
+                    {...settings.userRejectedExtensions}
+                  />
+                </FormGroup>
               </FieldSet>
 
               <FieldSet legend={translate('Search')}>
