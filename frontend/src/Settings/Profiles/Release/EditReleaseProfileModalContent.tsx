@@ -46,7 +46,18 @@ function EditReleaseProfileModalContent(
     ...otherProps
   } = props;
 
-  const { id, name, enabled, required, ignored, tags, indexerId } = item;
+  const {
+    id,
+    name,
+    enabled,
+    required,
+    ignored,
+    tags,
+    excludedTags,
+    indexerId,
+    airDateRestriction,
+    airDateGracePeriod,
+  } = item;
 
   return (
     <ModalContent onModalClose={onModalClose}>
@@ -114,6 +125,33 @@ function EditReleaseProfileModalContent(
           </FormGroup>
 
           <FormGroup>
+            <FormLabel>{translate('AirDateRestriction')}</FormLabel>
+
+            <FormInputGroup
+              type={inputTypes.CHECK}
+              name="airDateRestriction"
+              helpText={translate('AirDateRestrictionHelpText')}
+              {...airDateRestriction}
+              onChange={onInputChange}
+            />
+          </FormGroup>
+
+          {airDateRestriction?.value ? (
+            <FormGroup>
+              <FormLabel>{translate('AirDateGracePeriod')}</FormLabel>
+
+              <FormInputGroup
+                type={inputTypes.NUMBER}
+                name="airDateGracePeriod"
+                unit="days"
+                helpText={translate('AirDateGracePeriodHelpText')}
+                {...airDateGracePeriod}
+                onChange={onInputChange}
+              />
+            </FormGroup>
+          ) : null}
+
+          <FormGroup>
             <FormLabel>{translate('Indexer')}</FormLabel>
 
             <FormInputGroup
@@ -137,6 +175,18 @@ function EditReleaseProfileModalContent(
               name="tags"
               helpText={translate('ReleaseProfileTagHelpText')}
               {...tags}
+              onChange={onInputChange}
+            />
+          </FormGroup>
+
+          <FormGroup>
+            <FormLabel>{translate('ExcludedTags')}</FormLabel>
+
+            <FormInputGroup
+              type={inputTypes.TAG}
+              name="excludedTags"
+              helpText={translate('ReleaseProfileExcludedTagSeriesHelpText')}
+              {...excludedTags}
               onChange={onInputChange}
             />
           </FormGroup>

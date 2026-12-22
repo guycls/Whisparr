@@ -20,7 +20,10 @@ const newReleaseProfile: AnyObject = {
   ignored: [],
   includePreferredWhenRenaming: false,
   tags: [],
+  excludedTags: [],
   indexerId: 0,
+  airDateRestriction: false,
+  airDateGracePeriod: 0,
 };
 
 function createMapStateToProps() {

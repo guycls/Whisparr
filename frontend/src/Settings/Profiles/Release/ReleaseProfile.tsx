@@ -39,6 +39,7 @@ interface ReleaseProfileProps {
   required: string[];
   ignored: string[];
   tags: number[];
+  excludedTags?: number[];
   indexerId: number;
   tagList: Tag[];
   indexerList: AnyObject[];
@@ -110,6 +111,7 @@ class ReleaseProfile extends Component<
       required,
       ignored,
       tags,
+      excludedTags = [],
       indexerId,
       tagList,
       indexerList,
@@ -158,6 +160,14 @@ class ReleaseProfile extends Component<
           </div>
 
           <TagList tags={tags} tagList={tagList} />
+
+          {excludedTags.length ? (
+            <TagList
+              tags={excludedTags}
+              tagList={tagList}
+              kind={kinds.DANGER}
+            />
+          ) : null}
 
           <div>
             {!enabled && (
