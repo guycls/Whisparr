@@ -1,9 +1,11 @@
 import Box from '@mui/material/Box';
 import { Theme } from '@mui/material/styles';
-import React, { Component } from 'react';
+import React from 'react';
 import { Error } from 'App/State/AppSectionState';
+import Alert from 'Components/Alert';
 import FieldSet from 'Components/FieldSet';
 import PageSectionContent from 'Components/Page/PageSectionContent';
+import { kinds } from 'Helpers/Props';
 import { AnyObject } from 'typings/dynamic';
 import { PropsOf } from 'typings/props';
 import translate from 'Utilities/String/translate';
@@ -25,86 +27,46 @@ const sxTitle = {
   flex: '0 1 250px',
 };
 
-const sxSizeLimit = {
-  flex: '0 1 500px',
-};
-
-const sxMegabytesPerMinute = {
-  flex: '0 0 250px',
-};
-
-const sxSizeLimitHelpTextContainer = (theme: Theme) => ({
-  display: 'flex',
-  justifyContent: 'flex-end',
-  mt: theme.spacing(2.5),
-  maxWidth: 1000,
-});
-
-const sxSizeLimitHelpText = (theme: Theme) => ({
-  maxWidth: 500,
-  color: theme.palette.text.secondary,
-});
-
-const sxDefinitions = {
-  '&:first-child': {
-    borderTop: 'none',
-  },
-};
-
 interface QualityDefinitionsProps {
   isFetching: boolean;
+  isPopulated: boolean;
   error?: Error | null;
-  defaultProfile?: AnyObject;
   items: AnyObject[];
-  advancedSettings: boolean;
 }
 
-class QualityDefinitions extends Component<QualityDefinitionsProps> {
-  //
-  // Render
+function QualityDefinitions(props: QualityDefinitionsProps) {
+  const { items, isFetching, isPopulated, error } = props;
 
-  render() {
-    const { items, advancedSettings, ...otherProps } = this.props;
+  return (
+    <FieldSet legend={translate('QualityDefinitions')}>
+      <PageSectionContent
+        errorMessage={translate('QualityDefinitionsLoadError')}
+        isFetching={isFetching}
+        isPopulated={isPopulated}
+        error={error}
+      >
+        <Alert kind={kinds.INFO}>
+          {translate('QualitySizeLimitsMovedToProfiles')}
+        </Alert>
 
-    return (
-      <FieldSet legend={translate('QualityDefinitions')}>
-        <PageSectionContent
-          errorMessage={translate('QualityDefinitionsLoadError')}
-          {...otherProps}
-        >
-          <Box sx={sxHeader}>
-            <Box sx={sxQuality}>{translate('Quality')}</Box>
-            <Box sx={sxTitle}>{translate('Title')}</Box>
-            <Box sx={sxSizeLimit}>{translate('SizeLimit')}</Box>
+        <Box sx={sxHeader}>
+          <Box sx={sxQuality}>{translate('Quality')}</Box>
+          <Box sx={sxTitle}>{translate('Title')}</Box>
+        </Box>
 
-            {advancedSettings ? (
-              <Box sx={sxMegabytesPerMinute}>
-                {translate('MegabytesPerMinute')}
-              </Box>
-            ) : null}
-          </Box>
-
-          <Box sx={sxDefinitions}>
-            {items.map((item) => {
-              return (
-                <QualityDefinitionConnector
-                  key={item.id}
-                  {...(item as PropsOf<typeof QualityDefinitionConnector>)}
-                  advancedSettings={advancedSettings}
-                />
-              );
-            })}
-          </Box>
-
-          <Box sx={sxSizeLimitHelpTextContainer}>
-            <Box sx={sxSizeLimitHelpText}>
-              {translate('QualityLimitsHelpText')}
-            </Box>
-          </Box>
-        </PageSectionContent>
-      </FieldSet>
-    );
-  }
+        <div>
+          {items.map((item) => {
+            return (
+              <QualityDefinitionConnector
+                key={item.id}
+                {...(item as PropsOf<typeof QualityDefinitionConnector>)}
+              />
+            );
+          })}
+        </div>
+      </PageSectionContent>
+    </FieldSet>
+  );
 }
 
 export default QualityDefinitions;

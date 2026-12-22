@@ -14,8 +14,7 @@ import QualityDefinitions from './QualityDefinitions';
 function createMapStateToProps() {
   return createSelector(
     (state: AppState) => state.settings.qualityDefinitions,
-    (state: AppState) => state.settings.advancedSettings,
-    (qualityDefinitions, advancedSettings) => {
+    (qualityDefinitions) => {
       const items = qualityDefinitions.items.map((item) => {
         const pendingChanges = qualityDefinitions.pendingChanges[item.id] || {};
 
@@ -26,7 +25,6 @@ function createMapStateToProps() {
         ...qualityDefinitions,
         items,
         hasPendingChanges: !_.isEmpty(qualityDefinitions.pendingChanges),
-        advancedSettings,
       };
     }
   );

@@ -12,6 +12,7 @@ import { AnyFunction, AnyObject } from 'typings/dynamic';
 import { InputChanged } from 'typings/inputs';
 import translate from 'Utilities/String/translate';
 import QualityProfileItemDragSource from './QualityProfileItemDragSource';
+import { OnSizeChangeArguments } from './QualityProfileItemSize';
 
 const sxQualityProfileItemGroup = (theme: Theme) => ({
   width: '100%',
@@ -22,6 +23,15 @@ const sxQualityProfileItemGroup = (theme: Theme) => ({
 
 const sxEditGroups = (theme: Theme) => ({
   bgcolor: theme.palette.action.hover,
+});
+
+const sxEditSizes = (theme: Theme) => ({
+  p: theme.spacing(1),
+});
+
+const sxEditSizesName = (theme: Theme) => ({
+  ml: theme.spacing(1),
+  mb: theme.spacing(0.5),
 });
 
 const sxQualityProfileItemGroupInfo = {
@@ -116,6 +126,7 @@ const sxItems = (theme: Theme) => ({
 
 interface QualityProfileItemGroupProps {
   editGroups?: boolean;
+  editSizes?: boolean;
   groupId: number;
   name: string;
   allowed: boolean;
@@ -131,6 +142,7 @@ interface QualityProfileItemGroupProps {
   onDeleteGroupPress?(groupId: number, value: unknown): void;
   onQualityProfileItemDragMove: AnyFunction;
   onQualityProfileItemDragEnd(didDrop: boolean): void;
+  onSizeChange?(sizes: OnSizeChangeArguments): void;
 }
 
 class QualityProfileItemGroup extends Component<QualityProfileItemGroupProps> {
@@ -167,6 +179,7 @@ class QualityProfileItemGroup extends Component<QualityProfileItemGroupProps> {
   render() {
     const {
       editGroups,
+      editSizes,
       groupId,
       name,
       allowed,
@@ -179,7 +192,49 @@ class QualityProfileItemGroup extends Component<QualityProfileItemGroupProps> {
       onQualityProfileItemAllowedChange,
       onQualityProfileItemDragMove,
       onQualityProfileItemDragEnd,
+      onSizeChange,
     } = this.props;
+
+    if (editSizes) {
+      return (
+        <Box sx={[sxQualityProfileItemGroup, sxEditSizes] as SxProps<Theme>}>
+          <Box
+            sx={[sxEditSizesName, !allowed && sxNotAllowed] as SxProps<Theme>}
+          >
+            {name}
+          </Box>
+
+          {items
+            .map(({ quality, minSize, maxSize, preferredSize }, index) => {
+              return (
+                <QualityProfileItemDragSource
+                  key={quality.id}
+                  editGroups={false}
+                  editSizes={true}
+                  groupId={groupId}
+                  qualityId={quality.id}
+                  name={quality.name}
+                  allowed={allowed}
+                  items={items}
+                  minSize={minSize}
+                  maxSize={maxSize}
+                  preferredSize={preferredSize}
+                  qualityIndex={`${qualityIndex}.${index + 1}`}
+                  isDragging={isDragging}
+                  isInGroup={true}
+                  onQualityProfileItemAllowedChange={
+                    onQualityProfileItemAllowedChange
+                  }
+                  onQualityProfileItemDragMove={onQualityProfileItemDragMove}
+                  onQualityProfileItemDragEnd={onQualityProfileItemDragEnd}
+                  onSizeChange={onSizeChange}
+                />
+              );
+            })
+            .reverse()}
+        </Box>
+      );
+    }
 
     return (
       <Box
@@ -252,6 +307,7 @@ class QualityProfileItemGroup extends Component<QualityProfileItemGroupProps> {
                   <QualityProfileItemDragSource
                     key={quality.id}
                     editGroups={editGroups}
+                    editSizes={false}
                     groupId={groupId}
                     qualityId={quality.id}
                     name={quality.name}
@@ -267,6 +323,7 @@ class QualityProfileItemGroup extends Component<QualityProfileItemGroupProps> {
                     }
                     onQualityProfileItemDragMove={onQualityProfileItemDragMove}
                     onQualityProfileItemDragEnd={onQualityProfileItemDragEnd}
+                    onSizeChange={onSizeChange}
                   />
                 );
               })

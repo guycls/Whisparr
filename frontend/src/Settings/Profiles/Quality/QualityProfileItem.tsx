@@ -8,6 +8,9 @@ import IconButton from 'Components/Link/IconButton';
 import { icons } from 'Helpers/Props';
 import { InputChanged } from 'typings/inputs';
 import translate from 'Utilities/String/translate';
+import QualityProfileItemSize, {
+  OnSizeChangeArguments,
+} from './QualityProfileItemSize';
 
 const sxQualityProfileItem = (theme: Theme) => ({
   display: 'flex',
@@ -16,6 +19,16 @@ const sxQualityProfileItem = (theme: Theme) => ({
   border: `1px solid ${theme.palette.divider}`,
   borderRadius: '4px',
   bgcolor: theme.palette.action.hover,
+});
+
+const sxEditSizes = (theme: Theme) => ({
+  flexDirection: 'column',
+  p: theme.spacing(1),
+});
+
+const sxEditSizesName = (theme: Theme) => ({
+  ml: theme.spacing(1),
+  fontWeight: 'normal',
 });
 
 const sxIsInGroup = {
@@ -86,6 +99,7 @@ const sxIsDragging = {
 
 interface QualityProfileItemProps {
   editGroups?: boolean;
+  editSizes?: boolean;
   isPreview: boolean;
   groupId?: number;
   qualityIndex?: string;
@@ -95,9 +109,13 @@ interface QualityProfileItemProps {
   isDragging: boolean;
   isOverCurrent: boolean;
   isInGroup?: boolean;
+  minSize?: number | null;
+  maxSize?: number | null;
+  preferredSize?: number | null;
   connectDragSource: ConnectDragSource;
   onCreateGroupPress?(qualityId: number): void;
   onQualityProfileItemAllowedChange?(qualityId: number, value: unknown): void;
+  onSizeChange?(sizes: OnSizeChangeArguments): void;
 }
 
 class QualityProfileItem extends Component<QualityProfileItemProps> {
@@ -129,6 +147,12 @@ class QualityProfileItem extends Component<QualityProfileItemProps> {
   render() {
     const {
       editGroups,
+      editSizes,
+      qualityId,
+      minSize,
+      maxSize,
+      preferredSize,
+      onSizeChange,
       isPreview,
       groupId,
       name,
@@ -136,6 +160,36 @@ class QualityProfileItem extends Component<QualityProfileItemProps> {
       isDragging,
       connectDragSource,
     } = this.props;
+
+    if (editSizes) {
+      return (
+        <Box
+          sx={
+            [
+              sxQualityProfileItem,
+              sxEditSizes,
+              groupId && sxIsInGroup,
+            ] as SxProps<Theme>
+          }
+        >
+          <Box
+            sx={[sxEditSizesName, !allowed && sxNotAllowed] as SxProps<Theme>}
+          >
+            {name}
+          </Box>
+
+          {onSizeChange ? (
+            <QualityProfileItemSize
+              id={qualityId}
+              minSize={minSize}
+              maxSize={maxSize}
+              preferredSize={preferredSize}
+              onSizeChange={onSizeChange}
+            />
+          ) : null}
+        </Box>
+      );
+    }
 
     return (
       <Box

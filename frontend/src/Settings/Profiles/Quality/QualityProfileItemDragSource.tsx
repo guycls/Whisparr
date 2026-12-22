@@ -17,6 +17,7 @@ import { QUALITY_PROFILE_ITEM } from 'Helpers/dragTypes';
 import { AnyFunction, AnyObject } from 'typings/dynamic';
 import QualityProfileItem from './QualityProfileItem';
 import QualityProfileItemGroup from './QualityProfileItemGroup';
+import { OnSizeChangeArguments } from './QualityProfileItemSize';
 
 const sxQualityProfileItemPlaceholder = (theme: Theme) => ({
   width: '100%',
@@ -135,6 +136,7 @@ function collectDropTarget(
 
 interface QualityProfileItemDragSourceProps {
   editGroups: boolean;
+  editSizes: boolean;
   groupId?: number;
   qualityId?: number;
   name: string;
@@ -146,6 +148,9 @@ interface QualityProfileItemDragSourceProps {
   isDraggingDown?: boolean;
   isOverCurrent: boolean;
   isInGroup?: boolean;
+  minSize?: number | null;
+  maxSize?: number | null;
+  preferredSize?: number | null;
   connectDragSource: ConnectDragSource;
   connectDropTarget: ConnectDropTarget;
   onCreateGroupPress?(qualityId: number): void;
@@ -159,6 +164,7 @@ interface QualityProfileItemDragSourceProps {
     dropPosition: string;
   }): void;
   onQualityProfileItemDragEnd(didDrop: boolean): void;
+  onSizeChange?(sizes: OnSizeChangeArguments): void;
 }
 
 class QualityProfileItemDragSource extends Component<QualityProfileItemDragSourceProps> {
@@ -168,6 +174,7 @@ class QualityProfileItemDragSource extends Component<QualityProfileItemDragSourc
   render() {
     const {
       editGroups,
+      editSizes,
       groupId,
       qualityId,
       name,
@@ -187,6 +194,10 @@ class QualityProfileItemDragSource extends Component<QualityProfileItemDragSourc
       onItemGroupNameChange,
       onQualityProfileItemDragMove,
       onQualityProfileItemDragEnd,
+      minSize,
+      maxSize,
+      preferredSize,
+      onSizeChange,
     } = this.props;
 
     const isBefore = !isDragging && isDraggingUp && isOverCurrent;
@@ -206,6 +217,7 @@ class QualityProfileItemDragSource extends Component<QualityProfileItemDragSourc
         {!!groupId && qualityId == null && (
           <QualityProfileItemGroup
             editGroups={editGroups}
+            editSizes={editSizes}
             groupId={groupId}
             name={name}
             allowed={allowed}
@@ -223,12 +235,18 @@ class QualityProfileItemDragSource extends Component<QualityProfileItemDragSourc
             onItemGroupNameChange={onItemGroupNameChange}
             onQualityProfileItemDragMove={onQualityProfileItemDragMove}
             onQualityProfileItemDragEnd={onQualityProfileItemDragEnd}
+            onSizeChange={onSizeChange}
           />
         )}
 
         {qualityId != null && (
           <QualityProfileItem
             editGroups={editGroups}
+            editSizes={editSizes}
+            minSize={minSize}
+            maxSize={maxSize}
+            preferredSize={preferredSize}
+            onSizeChange={onSizeChange}
             groupId={groupId}
             qualityId={qualityId}
             name={name}

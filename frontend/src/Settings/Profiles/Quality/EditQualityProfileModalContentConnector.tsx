@@ -14,6 +14,7 @@ import { AnyObject } from 'typings/dynamic';
 import { InputChanged } from 'typings/inputs';
 import { PropsOf } from 'typings/props';
 import EditQualityProfileModalContent from './EditQualityProfileModalContent';
+import { OnSizeChangeArguments } from './QualityProfileItemSize';
 
 function getQualityItemGroupId(qualityProfile: AnyObject) {
   // Get items with an `id` and filter out null/undefined values
@@ -130,6 +131,7 @@ const mapDispatchToProps = {
 type InnerProps = Omit<
   PropsOf<typeof EditQualityProfileModalContent>,
   | 'editGroups'
+  | 'editSizes'
   | 'onSavePress'
   | 'onInputChange'
   | 'onCutoffChange'
@@ -142,6 +144,8 @@ type InnerProps = Omit<
   | 'onQualityProfileItemDragEnd'
   | 'onQualityProfileFormatItemScoreChange'
   | 'onToggleEditGroupsMode'
+  | 'onToggleEditSizesMode'
+  | 'onSizeChange'
 >;
 
 interface EditQualityProfileModalContentConnectorProps extends InnerProps {
@@ -162,6 +166,7 @@ interface EditQualityProfileModalContentConnectorState {
   dropQualityIndex: string | null;
   dropPosition: string | null;
   editGroups: boolean;
+  editSizes: boolean;
 }
 
 class EditQualityProfileModalContentConnector extends Component<
@@ -182,6 +187,7 @@ class EditQualityProfileModalContentConnector extends Component<
       dropQualityIndex: null,
       dropPosition: null,
       editGroups: false,
+      editSizes: false,
     };
   }
 
@@ -498,7 +504,39 @@ class EditQualityProfileModalContentConnector extends Component<
   };
 
   onToggleEditGroupsMode = () => {
-    this.setState({ editGroups: !this.state.editGroups });
+    this.setState({ editGroups: !this.state.editGroups, editSizes: false });
+  };
+
+  onToggleEditSizesMode = () => {
+    this.setState({ editSizes: !this.state.editSizes, editGroups: false });
+  };
+
+  onSizeChange = ({
+    id,
+    minSize,
+    maxSize,
+    preferredSize,
+  }: OnSizeChangeArguments) => {
+    const items = _.cloneDeep(this.props.item.items.value) as AnyObject[];
+
+    const quality =
+      items.find((item) => item.quality?.id === id) ??
+      items
+        .flatMap((item) => (item.items ?? []) as AnyObject[])
+        .find((item) => item.quality?.id === id);
+
+    if (!quality) {
+      return;
+    }
+
+    quality.minSize = minSize;
+    quality.maxSize = maxSize;
+    quality.preferredSize = preferredSize;
+
+    this.props.setQualityProfileValue({
+      name: 'items',
+      value: items,
+    });
   };
 
   //
@@ -529,6 +567,8 @@ class EditQualityProfileModalContentConnector extends Component<
           this.onQualityProfileFormatItemScoreChange
         }
         onToggleEditGroupsMode={this.onToggleEditGroupsMode}
+        onToggleEditSizesMode={this.onToggleEditSizesMode}
+        onSizeChange={this.onSizeChange}
       />
     );
   }

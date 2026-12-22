@@ -13,14 +13,7 @@ const mapDispatchToProps = {
 };
 
 interface QualityDefinitionConnectorProps
-  extends Omit<
-    PropsOf<typeof QualityDefinition>,
-    'onTitleChange' | 'onSizeChange'
-  > {
-  id: number;
-  minSize: number;
-  maxSize?: number;
-  preferredSize?: number;
+  extends Omit<PropsOf<typeof QualityDefinition>, 'onTitleChange'> {
   setQualityDefinitionValue(payload: AnyObject): void;
   clearPendingChanges(payload: { section: string }): void;
 }
@@ -33,7 +26,7 @@ class QualityDefinitionConnector extends Component<QualityDefinitionConnectorPro
   //
   // Listeners
 
-  onTitleChange = ({ value }: InputChanged) => {
+  onTitleChange = ({ value }: InputChanged<string>) => {
     this.props.setQualityDefinitionValue({
       id: this.props.id,
       name: 'title',
@@ -41,56 +34,18 @@ class QualityDefinitionConnector extends Component<QualityDefinitionConnectorPro
     });
   };
 
-  onSizeChange = ({
-    minSize,
-    maxSize,
-    preferredSize,
-  }: {
-    minSize: number;
-    maxSize: number;
-    preferredSize: number;
-  }) => {
-    const {
-      id,
-      minSize: currentMinSize,
-      maxSize: currentMaxSize,
-      preferredSize: currentPreferredSize,
-    } = this.props;
-
-    if (minSize !== currentMinSize) {
-      this.props.setQualityDefinitionValue({
-        id,
-        name: 'minSize',
-        value: minSize,
-      });
-    }
-
-    if (maxSize !== currentMaxSize) {
-      this.props.setQualityDefinitionValue({
-        id,
-        name: 'maxSize',
-        value: maxSize,
-      });
-    }
-
-    if (preferredSize !== currentPreferredSize) {
-      this.props.setQualityDefinitionValue({
-        id,
-        name: 'preferredSize',
-        value: preferredSize,
-      });
-    }
-  };
-
   //
   // Render
 
   render() {
+    const { id, quality, title } = this.props;
+
     return (
       <QualityDefinition
-        {...this.props}
+        id={id}
+        quality={quality}
+        title={title}
         onTitleChange={this.onTitleChange}
-        onSizeChange={this.onSizeChange}
       />
     );
   }

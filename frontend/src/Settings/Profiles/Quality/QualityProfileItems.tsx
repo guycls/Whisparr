@@ -12,8 +12,12 @@ import { AnyFunction, AnyObject } from 'typings/dynamic';
 import translate from 'Utilities/String/translate';
 import QualityProfileItemDragPreview from './QualityProfileItemDragPreview';
 import QualityProfileItemDragSource from './QualityProfileItemDragSource';
+import { OnSizeChangeArguments } from './QualityProfileItemSize';
 
-const sxEditGroupsButton = (theme: Theme) => ({
+const sxEditButtons = (theme: Theme) => ({
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: theme.spacing(1.25),
   mt: theme.spacing(1.25),
 });
 
@@ -29,6 +33,7 @@ const sxQualities = (theme: Theme) => ({
 
 interface QualityProfileItemsProps {
   editGroups: boolean;
+  editSizes: boolean;
   dragQualityIndex?: string | null;
   dropQualityIndex?: string | null;
   dropPosition?: string | null;
@@ -43,11 +48,14 @@ interface QualityProfileItemsProps {
   errors: AnyObject[];
   warnings: AnyObject[];
   onToggleEditGroupsMode(): void;
+  onToggleEditSizesMode(): void;
+  onSizeChange(sizes: OnSizeChangeArguments): void;
 }
 
 interface QualityProfileItemsState {
   qualitiesHeight: number;
   qualitiesHeightEditGroups: number;
+  qualitiesHeightEditSizes: number;
 }
 
 class QualityProfileItems extends Component<
@@ -68,6 +76,7 @@ class QualityProfileItems extends Component<
     this.state = {
       qualitiesHeight: 0,
       qualitiesHeightEditGroups: 0,
+      qualitiesHeightEditSizes: 0,
     };
   }
 
@@ -75,7 +84,9 @@ class QualityProfileItems extends Component<
   // Listeners
 
   onMeasure = ({ height }: { height: number }) => {
-    if (this.props.editGroups) {
+    if (this.props.editSizes) {
+      this.setState({ qualitiesHeightEditSizes: height });
+    } else if (this.props.editGroups) {
       this.setState({
         qualitiesHeightEditGroups: height,
       });
@@ -88,12 +99,17 @@ class QualityProfileItems extends Component<
     this.props.onToggleEditGroupsMode();
   };
 
+  onToggleEditSizesMode = () => {
+    this.props.onToggleEditSizesMode();
+  };
+
   //
   // Render
 
   render() {
     const {
       editGroups,
+      editSizes,
       dropQualityIndex,
       dropPosition,
       qualityProfileItems,
@@ -102,12 +118,22 @@ class QualityProfileItems extends Component<
       ...otherProps
     } = this.props;
 
-    const { qualitiesHeight, qualitiesHeightEditGroups } = this.state;
+    const {
+      qualitiesHeight,
+      qualitiesHeightEditGroups,
+      qualitiesHeightEditSizes,
+    } = this.state;
 
     const isDragging = dropQualityIndex !== null;
     const isDraggingUp = isDragging && dropPosition === 'above';
     const isDraggingDown = isDragging && dropPosition === 'below';
-    const minHeight = editGroups ? qualitiesHeightEditGroups : qualitiesHeight;
+    let minHeight = qualitiesHeight;
+
+    if (editSizes) {
+      minHeight = qualitiesHeightEditSizes;
+    } else if (editGroups) {
+      minHeight = qualitiesHeightEditGroups;
+    }
 
     return (
       <FormGroup size={sizes.EXTRA_SMALL}>
@@ -138,8 +164,12 @@ class QualityProfileItems extends Component<
             );
           })}
 
-          <Box sx={sxEditGroupsButton}>
-            <Button kind={kinds.PRIMARY} onPress={this.onToggleEditGroupsMode}>
+          <Box sx={sxEditButtons}>
+            <Button
+              kind={kinds.PRIMARY}
+              isDisabled={editSizes}
+              onPress={this.onToggleEditGroupsMode}
+            >
               <div>
                 <Box sx={sxEditGroupsButtonIcon}>
                   <Icon name={editGroups ? icons.REORDER : icons.GROUP} />
@@ -150,7 +180,27 @@ class QualityProfileItems extends Component<
                   : translate('EditGroups')}
               </div>
             </Button>
+
+            <Button
+              kind={kinds.PRIMARY}
+              isDisabled={editGroups}
+              onPress={this.onToggleEditSizesMode}
+            >
+              <div>
+                <Box sx={sxEditGroupsButtonIcon}>
+                  <Icon name={editSizes ? icons.REORDER : icons.FILE} />
+                </Box>
+
+                {editSizes
+                  ? translate('DoneEditingSizes')
+                  : translate('EditSizes')}
+              </div>
+            </Button>
           </Box>
+
+          {editSizes ? (
+            <FormInputHelpText text={translate('QualityLimitsHelpText')} />
+          ) : null}
 
           <Measure
             whitelist={['height']}
@@ -159,18 +209,23 @@ class QualityProfileItems extends Component<
           >
             <Box style={{ minHeight: `${minHeight}px` }} sx={sxQualities}>
               {qualityProfileItems
-                .map(({ id, name, allowed, quality, items }, index) => {
+                .map((item, index) => {
+                  const { id, name, allowed, quality, items } = item;
                   const identifier = quality ? quality.id : id;
 
                   return (
                     <QualityProfileItemDragSource
                       key={identifier}
                       editGroups={editGroups}
+                      editSizes={editSizes}
                       groupId={id}
                       qualityId={quality && quality.id}
                       name={quality ? quality.name : name}
                       allowed={allowed}
                       items={items}
+                      minSize={item.minSize}
+                      maxSize={item.maxSize}
+                      preferredSize={item.preferredSize}
                       qualityIndex={`${index + 1}`}
                       isInGroup={false}
                       isDragging={isDragging}

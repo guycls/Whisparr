@@ -74,9 +74,10 @@ function getCustomFormatRender(
 interface EditQualityProfileModalContentProps
   extends Omit<
     PropsOf<typeof QualityProfileItems>,
-    'editGroups' | 'qualityProfileItems' | 'errors' | 'warnings'
+    'editGroups' | 'editSizes' | 'qualityProfileItems' | 'errors' | 'warnings'
   > {
   editGroups: boolean;
+  editSizes: boolean;
   isFetching: boolean;
   error?: Error | null;
   isSaving: boolean;
@@ -166,6 +167,7 @@ class EditQualityProfileModalContent extends Component<
   render() {
     const {
       editGroups,
+      editSizes,
       isFetching,
       error,
       isSaving,
@@ -328,6 +330,7 @@ class EditQualityProfileModalContent extends Component<
                     <Box sx={sxFormGroupWrapper}>
                       <QualityProfileItems
                         editGroups={editGroups}
+                        editSizes={editSizes}
                         qualityProfileItems={items.value}
                         errors={items.errors}
                         warnings={items.warnings}
