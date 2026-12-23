@@ -9,8 +9,7 @@ $Version = if ($env:WHISPARR_VERSION) { $env:WHISPARR_VERSION } else { '0.0.0-lo
 $VersionBranch = if ($env:WHISPARR_VERSION_BRANCH) { $env:WHISPARR_VERSION_BRANCH } else { 'develop' }
 
 # Match the repo's actual TargetFramework (see src/NzbDrone.Console/Whisparr.Console.csproj).
-# Dockerfile defaults to net10.0 for forward compatibility; the script passes the working TFM.
-$DotnetFramework = if ($env:DOTNET_FRAMEWORK) { $env:DOTNET_FRAMEWORK } else { 'net6.0' }
+$DotnetFramework = if ($env:DOTNET_FRAMEWORK) { $env:DOTNET_FRAMEWORK } else { 'net10.0' }
 $DotnetRuntime = if ($env:DOTNET_RUNTIME) { $env:DOTNET_RUNTIME } else { 'linux-musl-x64' }
 $PublishProject = if ($env:DOTNET_PUBLISH_PROJECT) { $env:DOTNET_PUBLISH_PROJECT } else { 'src/NzbDrone.Console/Whisparr.Console.csproj' }
 
