@@ -65,7 +65,7 @@ namespace NzbDrone.Core.Tv
             _logger = logger;
         }
 
-        private Series RefreshSeriesInfo(int seriesId)
+        private Series RefreshSeriesInfo(int seriesId, bool skipThumbnailsWithoutFiles)
         {
             CommandCancellation.ThrowIfCancelled();
 
@@ -86,7 +86,7 @@ namespace NzbDrone.Core.Tv
                 episodes = tuple.Item2;
                 var existingEpisodes = _episodeService.GetEpisodeBySeries(series.Id);
                 progress = new SceneProgressTracker(_commandProgressReporter, series.Title, episodes.Count);
-                _episodeImageEnrichment.Enrich(episodes, existingEpisodes, progress);
+                _episodeImageEnrichment.Enrich(episodes, existingEpisodes, progress, skipThumbnailsWithoutFiles);
             }
             catch (SeriesNotFoundException)
             {
@@ -264,7 +264,7 @@ namespace NzbDrone.Core.Tv
 
                     try
                     {
-                        series = RefreshSeriesInfo(seriesId);
+                        series = RefreshSeriesInfo(seriesId, message.SkipThumbnailsWithoutFiles);
                         CommandCancellation.ThrowIfCancelled();
                         UpdateTags(series);
                         CommandCancellation.ThrowIfCancelled();
@@ -316,7 +316,7 @@ namespace NzbDrone.Core.Tv
                     {
                         try
                         {
-                            seriesLocal = RefreshSeriesInfo(seriesLocal.Id);
+                            seriesLocal = RefreshSeriesInfo(seriesLocal.Id, message.SkipThumbnailsWithoutFiles);
                         }
                         catch (SeriesNotFoundException)
                         {

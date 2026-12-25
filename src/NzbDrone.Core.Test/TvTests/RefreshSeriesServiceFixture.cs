@@ -83,7 +83,18 @@ namespace NzbDrone.Core.Test.TvTests
             Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }));
 
             Mocker.GetMock<IEpisodeImageEnrichmentService>()
-                .Verify(e => e.Enrich(It.IsAny<IEnumerable<Episode>>(), It.IsAny<IEnumerable<Episode>>(), It.IsAny<SceneProgressTracker>()), Times.Once());
+                .Verify(e => e.Enrich(It.IsAny<IEnumerable<Episode>>(), It.IsAny<IEnumerable<Episode>>(), It.IsAny<SceneProgressTracker>(), false), Times.Once());
+        }
+
+        [Test]
+        public void should_only_enrich_scenes_with_files_when_command_asks()
+        {
+            GivenNewSeriesInfo(_series);
+
+            Subject.Execute(new RefreshSeriesCommand(new List<int> { _series.Id }) { SkipThumbnailsWithoutFiles = true });
+
+            Mocker.GetMock<IEpisodeImageEnrichmentService>()
+                .Verify(e => e.Enrich(It.IsAny<IEnumerable<Episode>>(), It.IsAny<IEnumerable<Episode>>(), It.IsAny<SceneProgressTracker>(), true), Times.Once());
         }
 
         [Test]

@@ -23,6 +23,10 @@ namespace NzbDrone.Core.Tv.Commands
         public List<int> SeriesIds { get; set; }
         public bool IsNewSeries { get; set; }
 
+        // Looks up ThePornDB thumbnails only for scenes that already have a file.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool SkipThumbnailsWithoutFiles { get; set; }
+
         public RefreshSeriesCommand()
         {
             SeriesIds = new List<int>();

@@ -6,6 +6,6 @@ namespace NzbDrone.Core.MetadataSource
 {
     public interface IEpisodeImageEnrichmentService
     {
-        void Enrich(IEnumerable<Episode> episodes, IEnumerable<Episode> existingEpisodes = null, SceneProgressTracker progress = null);
+        void Enrich(IEnumerable<Episode> episodes, IEnumerable<Episode> existingEpisodes = null, SceneProgressTracker progress = null, bool onlyScenesWithFiles = false);
     }
 }

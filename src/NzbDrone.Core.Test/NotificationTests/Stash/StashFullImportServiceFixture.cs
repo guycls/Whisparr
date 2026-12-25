@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using FluentAssertions;
 using Moq;
@@ -8,9 +9,11 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.Http;
 using NzbDrone.Common.Serializer;
 using NzbDrone.Core.Configuration;
+using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MediaFiles.EpisodeImport;
 using NzbDrone.Core.MediaFiles.EpisodeImport.Manual;
 using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.ThePornDb;
 using NzbDrone.Core.Notifications;
 using NzbDrone.Core.Notifications.Stash;
@@ -179,6 +182,7 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
 
             Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.Is<RefreshSeriesCommand>(command =>
                 command.IsNewSeries &&
+                command.SkipThumbnailsWithoutFiles &&
                 command.SeriesIds.Contains(_series.Id)),
                 It.IsAny<CommandPriority>(),
                 It.IsAny<CommandTrigger>()));
@@ -210,6 +214,73 @@ namespace NzbDrone.Core.Test.NotificationTests.Stash
             _actions.Should().Equal("import");
             Mocker.GetMock<IAddSeriesService>().Verify(s => s.AddSeries(It.IsAny<Series>()), Times.Never);
             Mocker.GetMock<IManageCommandQueue>().Verify(q => q.Push(It.IsAny<RefreshSeriesCommand>(), It.IsAny<CommandPriority>(), It.IsAny<CommandTrigger>()), Times.Never);
+            Mocker.GetMock<IEpisodeImageEnrichmentService>().Verify(
+                e => e.Enrich(It.IsAny<IEnumerable<Episode>>(), It.IsAny<IEnumerable<Episode>>(), It.IsAny<SceneProgressTracker>(), It.IsAny<bool>()),
+                Times.Never);
+        }
+
+        [Test]
+        public void should_add_thumbnail_to_imported_scene_after_studio_refresh()
+        {
+            SetupStashScene();
+            Mocker.GetMock<ITpdbSceneClient>()
+                .Setup(c => c.GetSceneByUuid("520677d4-7436-4f5a-9b66-d3e1ebc23687"))
+                .Returns(new TpdbSceneReference { SceneId = 123, SiteId = 55, Title = "Scene" });
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.FindByTvdbId(55))
+                .Returns((Series)null);
+            Mocker.GetMock<IEpisodeService>()
+                .Setup(s => s.GetEpisode(_episode.Id))
+                .Returns(_episode);
+            Mocker.GetMock<IEpisodeImageEnrichmentService>()
+                .Setup(e => e.Enrich(It.IsAny<IEnumerable<Episode>>(), It.IsAny<IEnumerable<Episode>>(), It.IsAny<SceneProgressTracker>(), It.IsAny<bool>()))
+                .Callback<IEnumerable<Episode>, IEnumerable<Episode>, SceneProgressTracker, bool>((episodes, existing, progress, onlyWithFiles) =>
+                {
+                    _actions.Add("thumbnail");
+
+                    foreach (var episode in episodes)
+                    {
+                        episode.Images.Add(new MediaCover.MediaCover(MediaCoverTypes.Screenshot, "https://example.com/scene.jpg"));
+                    }
+                });
+            SetupFile("/data/stash/scene.mp4");
+
+            var result = Subject.Import();
+
+            result.Imported.Should().Be(1);
+            _actions.Should().Equal("add", "refresh-new", "import", "thumbnail");
+            Mocker.GetMock<IEpisodeImageEnrichmentService>().Verify(
+                e => e.Enrich(It.Is<IEnumerable<Episode>>(episodes => episodes.Single().Id == _episode.Id), null, null, false),
+                Times.Once);
+            Mocker.GetMock<IEpisodeService>().Verify(
+                s => s.UpdateEpisode(It.Is<Episode>(episode =>
+                    episode.Id == _episode.Id &&
+                    episode.Images.Any(i => i.RemoteUrl == "https://example.com/scene.jpg"))),
+                Times.Once);
+        }
+
+        [Test]
+        public void should_not_save_scene_when_no_thumbnail_was_found()
+        {
+            SetupStashScene();
+            Mocker.GetMock<ITpdbSceneClient>()
+                .Setup(c => c.GetSceneByUuid("520677d4-7436-4f5a-9b66-d3e1ebc23687"))
+                .Returns(new TpdbSceneReference { SceneId = 123, SiteId = 55, Title = "Scene" });
+            Mocker.GetMock<ISeriesService>()
+                .Setup(s => s.FindByTvdbId(55))
+                .Returns((Series)null);
+            Mocker.GetMock<IEpisodeService>()
+                .Setup(s => s.GetEpisode(_episode.Id))
+                .Returns(_episode);
+            SetupFile("/data/stash/scene.mp4");
+
+            var result = Subject.Import();
+
+            result.Imported.Should().Be(1);
+            Mocker.GetMock<IEpisodeImageEnrichmentService>().Verify(
+                e => e.Enrich(It.IsAny<IEnumerable<Episode>>(), null, null, false),
+                Times.Once);
+            Mocker.GetMock<IEpisodeService>().Verify(s => s.UpdateEpisode(It.IsAny<Episode>()), Times.Never);
         }
 
         [Test]

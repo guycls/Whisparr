@@ -167,6 +167,37 @@ namespace NzbDrone.Core.Test.MetadataSource
         }
 
         [Test]
+        public void should_only_enrich_scenes_with_files_when_asked()
+        {
+            Mocker.GetMock<IConfigService>()
+                .SetupGet(c => c.TpdbApiKey)
+                .Returns("test-key");
+
+            Mocker.GetMock<ITpdbSceneClient>()
+                .Setup(c => c.GetScreenshotUrl(It.IsAny<int>()))
+                .Returns("https://example.com/scene.jpg");
+
+            var withFile = CreateEpisode(123);
+            withFile.EpisodeFileId = 5;
+            var withoutFile = CreateEpisode(456);
+            var remoteWithFile = CreateEpisode(123);
+            var remoteWithoutFile = CreateEpisode(456);
+            var remoteNew = CreateEpisode(789);
+
+            Subject.Enrich(
+                new List<Episode> { remoteWithFile, remoteWithoutFile, remoteNew },
+                new List<Episode> { withFile, withoutFile },
+                null,
+                true);
+
+            Mocker.GetMock<ITpdbSceneClient>().Verify(c => c.GetScreenshotUrl(123), Times.Once);
+            Mocker.GetMock<ITpdbSceneClient>().Verify(c => c.GetScreenshotUrl(456), Times.Never);
+            Mocker.GetMock<ITpdbSceneClient>().Verify(c => c.GetScreenshotUrl(789), Times.Never);
+            remoteWithFile.Images.Should().ContainSingle();
+            remoteWithoutFile.Images.Should().BeEmpty();
+        }
+
+        [Test]
         public void should_report_progress_for_each_enriched_scene()
         {
             Mocker.GetMock<IConfigService>()

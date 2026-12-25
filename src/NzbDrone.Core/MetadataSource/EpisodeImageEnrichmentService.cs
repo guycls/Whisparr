@@ -24,7 +24,7 @@ namespace NzbDrone.Core.MetadataSource
             _logger = logger;
         }
 
-        public void Enrich(IEnumerable<Episode> episodes, IEnumerable<Episode> existingEpisodes = null, SceneProgressTracker progress = null)
+        public void Enrich(IEnumerable<Episode> episodes, IEnumerable<Episode> existingEpisodes = null, SceneProgressTracker progress = null, bool onlyScenesWithFiles = false)
         {
             if (_configService.TpdbApiKey.IsNullOrWhiteSpace())
             {
@@ -34,9 +34,23 @@ namespace NzbDrone.Core.MetadataSource
             var existingByTpdbId = BuildExistingLookup(existingEpisodes);
             var refetch = _configService.TpdbRefetchThumbnails;
 
-            var toEnrich = episodes
+            var candidates = episodes
                 .Where(e => ShouldEnrich(e, existingByTpdbId, refetch))
                 .ToList();
+
+            var toEnrich = candidates;
+
+            if (onlyScenesWithFiles)
+            {
+                var withFiles = BuildTpdbIdsWithFiles(existingEpisodes);
+
+                toEnrich = candidates.Where(e => withFiles.Contains(e.TvdbId)).ToList();
+
+                if (toEnrich.Count < candidates.Count)
+                {
+                    _logger.Debug("Skipping TPDB image enrichment for {0} scenes without a file", candidates.Count - toEnrich.Count);
+                }
+            }
 
             if (!toEnrich.Any())
             {
@@ -123,6 +137,19 @@ namespace NzbDrone.Core.MetadataSource
             }
 
             return lookup;
+        }
+
+        private static HashSet<int> BuildTpdbIdsWithFiles(IEnumerable<Episode> existingEpisodes)
+        {
+            if (existingEpisodes == null)
+            {
+                return new HashSet<int>();
+            }
+
+            return existingEpisodes
+                .Where(e => e.TvdbId > 0 && e.EpisodeFileId > 0)
+                .Select(e => e.TvdbId)
+                .ToHashSet();
         }
 
         private static bool HasScreenshot(Episode episode)

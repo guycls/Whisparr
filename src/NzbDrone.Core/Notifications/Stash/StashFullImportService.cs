@@ -10,9 +10,11 @@ using NzbDrone.Common.Instrumentation.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.Languages;
+using NzbDrone.Core.MediaCover;
 using NzbDrone.Core.MediaFiles.EpisodeImport;
 using NzbDrone.Core.MediaFiles.EpisodeImport.Manual;
 using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.MetadataSource;
 using NzbDrone.Core.MetadataSource.ThePornDb;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Tv;
@@ -39,6 +41,7 @@ namespace NzbDrone.Core.Notifications.Stash
         private readonly IAddSeriesService _addSeriesService;
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IExecute<ManualImportCommand> _manualImport;
+        private readonly IEpisodeImageEnrichmentService _episodeImageEnrichment;
         private readonly Logger _logger;
 
         public StashFullImportService(INotificationFactory notificationFactory,
@@ -51,6 +54,7 @@ namespace NzbDrone.Core.Notifications.Stash
                                       IAddSeriesService addSeriesService,
                                       IManageCommandQueue commandQueueManager,
                                       IExecute<ManualImportCommand> manualImport,
+                                      IEpisodeImageEnrichmentService episodeImageEnrichment,
                                       Logger logger)
         {
             _notificationFactory = notificationFactory;
@@ -63,6 +67,7 @@ namespace NzbDrone.Core.Notifications.Stash
             _addSeriesService = addSeriesService;
             _commandQueueManager = commandQueueManager;
             _manualImport = manualImport;
+            _episodeImageEnrichment = episodeImageEnrichment;
             _logger = logger;
         }
 
@@ -423,7 +428,53 @@ namespace NzbDrone.Core.Notifications.Stash
             {
                 _logger.Error(ex, "Full import: failed to import scene {0} for {1}", scene.SceneId, series.Title);
                 run.Result.Failed++;
+                return;
             }
+
+            // The studio refresh skipped thumbnails for scenes without a file, this one included.
+            if (run.RefreshedSiteIds.Contains(scene.SiteId))
+            {
+                AddThumbnail(episode.Id, scene.SceneId);
+            }
+        }
+
+        private void AddThumbnail(int episodeId, int sceneId)
+        {
+            try
+            {
+                var episode = _episodeService.GetEpisode(episodeId);
+
+                if (episode == null)
+                {
+                    return;
+                }
+
+                var before = GetScreenshotUrl(episode);
+
+                _episodeImageEnrichment.Enrich(new List<Episode> { episode });
+
+                var after = GetScreenshotUrl(episode);
+
+                if (after.IsNotNullOrWhiteSpace() && after != before)
+                {
+                    _episodeService.UpdateEpisode(episode);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug(ex, "Full import: failed to add a thumbnail for scene {0}", sceneId);
+            }
+        }
+
+        private static string GetScreenshotUrl(Episode episode)
+        {
+            return episode.Images?
+                .FirstOrDefault(i => i.CoverType == MediaCoverTypes.Screenshot && i.RemoteUrl.IsNotNullOrWhiteSpace())
+                ?.RemoteUrl;
         }
 
         private CommandStatus RefreshStudio(Series series, bool isNewSeries)
@@ -434,7 +485,10 @@ namespace NzbDrone.Core.Notifications.Stash
 
             try
             {
-                command = _commandQueueManager.Push(new RefreshSeriesCommand(new List<int> { series.Id }, isNewSeries));
+                command = _commandQueueManager.Push(new RefreshSeriesCommand(new List<int> { series.Id }, isNewSeries)
+                {
+                    SkipThumbnailsWithoutFiles = true
+                });
             }
             catch (Exception ex)
             {
