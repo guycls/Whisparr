@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentValidation.Results;
 using NLog;
@@ -12,6 +13,7 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Http.CloudFlare;
 using NzbDrone.Core.Indexers.Exceptions;
 using NzbDrone.Core.IndexerSearch.Definitions;
+using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 
@@ -32,6 +34,9 @@ namespace NzbDrone.Core.Indexers
         public virtual TimeSpan RateLimit => TimeSpan.FromSeconds(2);
         protected virtual int Max429Retries => 3;
         protected virtual TimeSpan Default429RetryAfter => TimeSpan.FromSeconds(60);
+
+        // A search waits at most this long for a rate limited indexer. A longer Retry-After skips the indexer instead.
+        protected virtual TimeSpan Max429RetryWait => TimeSpan.FromMinutes(2);
 
         public abstract IIndexerRequestGenerator GetRequestGenerator();
         public abstract IParseIndexerResponse GetParser();
@@ -59,7 +64,7 @@ namespace NzbDrone.Core.Indexers
                 return Task.FromResult<IList<ReleaseInfo>>(Array.Empty<ReleaseInfo>());
             }
 
-            return FetchReleases(g => g.GetSearchRequests(searchCriteria), allow429Retries: !_configService.DisableSearch429Retries);
+            return FetchReleases(g => g.GetSearchRequests(searchCriteria), allow429Retries: !_configService.DisableSearch429Retries, cancellationToken: CommandCancellation.Token);
         }
 
         public override Task<IList<ReleaseInfo>> Fetch(SeasonSearchCriteria searchCriteria)
@@ -69,7 +74,7 @@ namespace NzbDrone.Core.Indexers
                 return Task.FromResult<IList<ReleaseInfo>>(Array.Empty<ReleaseInfo>());
             }
 
-            return FetchReleases(g => g.GetSearchRequests(searchCriteria), allow429Retries: !_configService.DisableSearch429Retries);
+            return FetchReleases(g => g.GetSearchRequests(searchCriteria), allow429Retries: !_configService.DisableSearch429Retries, cancellationToken: CommandCancellation.Token);
         }
 
         public override Task<IList<ReleaseInfo>> Fetch(SiteRipSearchCriteria searchCriteria)
@@ -79,7 +84,7 @@ namespace NzbDrone.Core.Indexers
                 return Task.FromResult<IList<ReleaseInfo>>(Array.Empty<ReleaseInfo>());
             }
 
-            return FetchReleases(g => g.GetSearchRequests(searchCriteria), allow429Retries: !_configService.DisableSearch429Retries);
+            return FetchReleases(g => g.GetSearchRequests(searchCriteria), allow429Retries: !_configService.DisableSearch429Retries, cancellationToken: CommandCancellation.Token);
         }
 
         public override HttpRequest GetDownloadRequest(string link)
@@ -87,7 +92,7 @@ namespace NzbDrone.Core.Indexers
             return new HttpRequest(link);
         }
 
-        protected virtual async Task<IList<ReleaseInfo>> FetchReleases(Func<IIndexerRequestGenerator, IndexerPageableRequestChain> pageableRequestChainSelector, bool isRecent = false, bool allow429Retries = true)
+        protected virtual async Task<IList<ReleaseInfo>> FetchReleases(Func<IIndexerRequestGenerator, IndexerPageableRequestChain> pageableRequestChainSelector, bool isRecent = false, bool allow429Retries = true, CancellationToken cancellationToken = default)
         {
             var releases = new List<ReleaseInfo>();
             var url = string.Empty;
@@ -119,7 +124,9 @@ namespace NzbDrone.Core.Indexers
                         {
                             url = request.Url.FullUri;
 
-                            var page = await FetchPage(request, parser, allow429Retries);
+                            cancellationToken.ThrowIfCancellationRequested();
+
+                            var page = await FetchPage(request, parser, allow429Retries, cancellationToken);
 
                             pagedReleases.AddRange(page);
 
@@ -181,6 +188,11 @@ namespace NzbDrone.Core.Indexers
                 }
 
                 _indexerStatusService.RecordSuccess(Definition.Id);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // The command was cancelled. That is not a failure of the indexer.
+                throw;
             }
             catch (WebException webException)
             {
@@ -291,9 +303,9 @@ namespace NzbDrone.Core.Indexers
             return PageSize != 0 && page.Count >= PageSize;
         }
 
-        protected virtual async Task<IList<ReleaseInfo>> FetchPage(IndexerRequest request, IParseIndexerResponse parser, bool allow429Retries = true)
+        protected virtual async Task<IList<ReleaseInfo>> FetchPage(IndexerRequest request, IParseIndexerResponse parser, bool allow429Retries = true, CancellationToken cancellationToken = default)
         {
-            var response = await FetchIndexerResponse(request, allow429Retries);
+            var response = await FetchIndexerResponse(request, allow429Retries, cancellationToken);
 
             try
             {
@@ -307,7 +319,7 @@ namespace NzbDrone.Core.Indexers
             }
         }
 
-        protected virtual async Task<IndexerResponse> FetchIndexerResponse(IndexerRequest request, bool allow429Retries = true)
+        protected virtual async Task<IndexerResponse> FetchIndexerResponse(IndexerRequest request, bool allow429Retries = true, CancellationToken cancellationToken = default)
         {
             _logger.Debug("Downloading Feed " + request.HttpRequest.ToString(false));
 
@@ -324,7 +336,7 @@ namespace NzbDrone.Core.Indexers
             {
                 try
                 {
-                    var response = await _httpClient.ExecuteAsync(request.HttpRequest);
+                    var response = await _httpClient.ExecuteAsync(request.HttpRequest, cancellationToken);
                     return new IndexerResponse(request, response);
                 }
                 catch (TooManyRequestsException ex)
@@ -335,17 +347,24 @@ namespace NzbDrone.Core.Indexers
                     }
 
                     var retryAfter = ex.RetryAfter != TimeSpan.Zero ? ex.RetryAfter : Default429RetryAfter;
+
+                    if (retryAfter > Max429RetryWait)
+                    {
+                        _logger.Debug("{0} asked to wait {1} before retrying, longer than the {2} a search waits", this, retryAfter, Max429RetryWait);
+                        throw;
+                    }
+
                     _logger.Warn("API Request Limit reached for {0}. Waiting {1} before retry {2}/{3}", this, retryAfter, attempt + 1, maxRetries);
-                    await WaitFor429RetryAsync(retryAfter);
+                    await WaitFor429RetryAsync(retryAfter, cancellationToken);
                 }
             }
 
             throw new InvalidOperationException("Unreachable");
         }
 
-        protected virtual Task WaitFor429RetryAsync(TimeSpan retryAfter)
+        protected virtual Task WaitFor429RetryAsync(TimeSpan retryAfter, CancellationToken cancellationToken)
         {
-            return Task.Delay(retryAfter);
+            return Task.Delay(retryAfter, cancellationToken);
         }
 
         protected override async Task Test(List<ValidationFailure> failures)

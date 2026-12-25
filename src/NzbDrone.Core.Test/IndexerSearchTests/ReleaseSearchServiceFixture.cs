@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using FizzWare.NBuilder;
 using FluentAssertions;
@@ -12,8 +13,10 @@ using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.IndexerSearch;
 using NzbDrone.Core.IndexerSearch.Definitions;
+using NzbDrone.Core.ProgressMessaging;
 using NzbDrone.Core.Test.Framework;
 using NzbDrone.Core.Tv;
+using NzbDrone.Test.Common;
 
 namespace NzbDrone.Core.Test.IndexerSearchTests
 {
@@ -220,6 +223,48 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var criteria = allCriteria.OfType<SingleEpisodeSearchCriteria>().ToList();
 
             criteria.Count.Should().Be(0);
+        }
+
+        [Test]
+        public void should_end_search_when_command_is_cancelled_during_indexer_fetch()
+        {
+            WithEpisodes();
+
+            var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+
+            _mockIndexer.Setup(v => v.Fetch(It.IsAny<SingleEpisodeSearchCriteria>()))
+                .ThrowsAsync(new OperationCanceledException(cancellation.Token));
+
+            ProgressMessageContext.CancellationToken = cancellation.Token;
+
+            try
+            {
+                Action act = () => Subject.EpisodeSearch(_xemEpisodes.First(), true, false).GetAwaiter().GetResult();
+
+                act.Should().Throw<OperationCanceledException>();
+            }
+            finally
+            {
+                ProgressMessageContext.CancellationToken = CancellationToken.None;
+            }
+
+            Mocker.GetMock<IMakeDownloadDecision>()
+                .Verify(v => v.GetSearchDecision(It.IsAny<List<Parser.Model.ReleaseInfo>>(), It.IsAny<SearchCriteriaBase>()), Times.Never());
+        }
+
+        [Test]
+        public void should_skip_indexer_when_its_fetch_is_cancelled_without_the_command_being_cancelled()
+        {
+            WithEpisodes();
+
+            _mockIndexer.Setup(v => v.Fetch(It.IsAny<SingleEpisodeSearchCriteria>()))
+                .ThrowsAsync(new OperationCanceledException());
+
+            var decisions = Subject.EpisodeSearch(_xemEpisodes.First(), true, false).GetAwaiter().GetResult();
+
+            decisions.Should().BeEmpty();
+            ExceptionVerification.ExpectedErrors(1);
         }
 
         [Test]

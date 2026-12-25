@@ -75,6 +75,10 @@ namespace NzbDrone.Core.IndexerSearch
                     {
                         decisions = await _releaseSearchService.SeasonSearch(seriesId, seasonNumber, groupEpisodes, monitoredOnly, userInvokedSearch, false);
                     }
+                    catch (OperationCanceledException) when (CommandCancellation.Token.IsCancellationRequested)
+                    {
+                        throw;
+                    }
                     catch (Exception ex)
                     {
                         _logger.Error(ex, "Unable to search for episodes in season {0} of [{1}]", seasonNumber, seriesId);
@@ -88,6 +92,10 @@ namespace NzbDrone.Core.IndexerSearch
                     try
                     {
                         decisions = await _releaseSearchService.EpisodeSearch(episode, userInvokedSearch, false);
+                    }
+                    catch (OperationCanceledException) when (CommandCancellation.Token.IsCancellationRequested)
+                    {
+                        throw;
                     }
                     catch (Exception ex)
                     {

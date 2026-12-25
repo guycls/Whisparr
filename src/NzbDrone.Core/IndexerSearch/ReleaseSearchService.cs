@@ -10,6 +10,7 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.IndexerSearch.Definitions;
+using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Tv;
 
@@ -273,6 +274,7 @@ namespace NzbDrone.Core.IndexerSearch
         {
             var trackProgress = criteriaBase.InteractiveSearch && searchId.IsNotNullOrWhiteSpace();
             var indexerName = indexer.Definition.Name;
+            var cancellationToken = CommandCancellation.Token;
 
             if (trackProgress)
             {
@@ -283,6 +285,10 @@ namespace NzbDrone.Core.IndexerSearch
             {
                 var result = await searchAction(indexer);
                 return result;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
             }
             catch (Exception ex)
             {
