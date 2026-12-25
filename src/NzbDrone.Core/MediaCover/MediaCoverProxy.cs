@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net;
 using System.Threading.Tasks;
+using NLog;
 using NzbDrone.Common.Cache;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Http;
@@ -14,6 +16,8 @@ namespace NzbDrone.Core.MediaCover
         string RegisterUrl(string url);
 
         string GetUrl(string hash);
+
+        // Returns null when the image host says the image no longer exists.
         Task<byte[]> GetImage(string hash);
     }
 
@@ -24,14 +28,16 @@ namespace NzbDrone.Core.MediaCover
         private readonly IHttpClient _httpClient;
         private readonly IConfigFileProvider _configFileProvider;
         private readonly ICached<string> _cache;
+        private readonly Logger _logger;
 
         private DateTime _nextCleanup = DateTime.MinValue;
 
-        public MediaCoverProxy(IHttpClient httpClient, IConfigFileProvider configFileProvider, ICacheManager cacheManager)
+        public MediaCoverProxy(IHttpClient httpClient, IConfigFileProvider configFileProvider, ICacheManager cacheManager, Logger logger)
         {
             _httpClient = httpClient;
             _configFileProvider = configFileProvider;
             _cache = cacheManager.GetCache<string>(GetType());
+            _logger = logger;
         }
 
         public string RegisterUrl(string url)
@@ -72,8 +78,18 @@ namespace NzbDrone.Core.MediaCover
         {
             var url = GetUrl(hash);
 
-            var request = new HttpRequest(url);
+            var request = new HttpRequest(url)
+            {
+                SuppressHttpErrorStatusCodes = new[] { HttpStatusCode.NotFound, HttpStatusCode.Gone }
+            };
+
             var response = await _httpClient.GetAsync(request);
+
+            if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
+            {
+                _logger.Debug("Image no longer exists at {0}", url);
+                return null;
+            }
 
             return response.ResponseData;
         }
